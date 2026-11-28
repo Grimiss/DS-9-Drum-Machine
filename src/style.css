@@ -797,3 +797,23 @@ footer,.transport,.pattern{border-color:#77797b}.green{background:linear-gradien
 #midi-editor{background:#202226;border-color:#77797b;color:#dddcd5}#midi-editor .midi-heading{border-bottom-color:#b52e32}#midi-editor .midi-note{background:#c94449;border-color:#f58c87;box-shadow:none}#midi-playhead{background:#f58c87}
 #midi-labels,#midi-ruler,#midi-editor input,#midi-editor select,#midi-editor .midi-label button{background:#292b2e;color:#dddcd5}
 .sample-edit canvas{background:#1b0c10;border-color:#783039}
+
+/* Hardware faceplate revision: satin metal, printed legends and mechanical keycaps. */
+.machine{border:10px solid #18191b;border-radius:9px;background:repeating-linear-gradient(0deg,#ffffff02 0 1px,transparent 1px 3px),linear-gradient(110deg,#343639,#2a2c2f 55%,#242629);box-shadow:inset 0 1px 0 #77797b,inset 0 0 0 2px #101113,0 8px 18px #000;color:#deded7}
+header{border-bottom:5px solid #b52e32;box-shadow:0 3px 0 #292b2e,0 4px 0 #b52e32}header b{font-size:49px;letter-spacing:2px}header em{font-style:normal;font-size:53px;margin-left:18px;color:#cf4b4e}header i{font-style:normal;font-size:18px;letter-spacing:1.2px;text-transform:uppercase}
+.sequencer,.editor{border:1px solid #88898a;border-radius:3px;background:transparent;box-shadow:none}
+fieldset,.link{border:1px solid #858688;border-radius:3px;background:transparent}
+.lane{border-bottom:1px solid #626467}.numbers,.legend,legend,footer label,.knob-wrap{letter-spacing:.7px;font-weight:600}
+button{border:2px solid #111214;border-radius:3px;background:linear-gradient(180deg,#55575a 0%,#393b3e 12%,#292b2d 82%,#17181a 83%);box-shadow:inset 0 1px 0 #ffffff45,inset 1px 0 0 #ffffff12,0 3px 0 #101113,0 4px 4px #0009}
+.step{border:3px solid #151618;border-radius:3px;background:linear-gradient(#646669 0%,#45474a 12%,#37393b 82%,#242628 83%);box-shadow:0 2px 0 #090a0b,inset 0 1px 0 #ffffff55,inset 0 -2px 0 #0005}
+.step.amber,.legend .amber{background:linear-gradient(#e28079 0%,#c14a49 12%,#a22f34 82%,#742328 83%)!important;box-shadow:inset 0 1px 0 #ffb6a8,0 2px 0 #111!important}
+.step.red,.legend .red{background:linear-gradient(#f5b0a0,#e76b60 12%,#c84a45 82%,#8d302f 83%)!important;box-shadow:inset 0 1px 0 #ffdbce,0 2px 0 #111}
+.step.playing{outline:2px solid #e8dfd3;outline-offset:0}
+.display,.length{border:5px solid #151618;border-radius:3px;background:linear-gradient(165deg,#36191d,#17090c 65%);box-shadow:0 1px 0 #77797b,inset 0 2px 5px #000,inset 0 0 0 1px #5e3034;color:#ff8178;text-shadow:0 0 3px #c34a43;font-style:normal}
+.knob{border:7px solid #151618;background:radial-gradient(circle at 42% 32%,#414346,#252729 72%);box-shadow:0 0 0 2px #111,0 0 0 3px #55575a,0 5px 5px #000b}
+.knob:after{content:'';position:absolute;inset:-6px;border-radius:50%;background:repeating-conic-gradient(#ffffff16 0deg 2deg,transparent 2deg 8deg);mask-image:radial-gradient(transparent 62%,#000 64%);pointer-events:none}
+.knob:before{border-width:3px;border-color:#a6a7a5;inset:-17px}.knob i{background:#e5e3db;width:3px;box-shadow:none;z-index:1}
+.sample-edit .knob:before,.swing .knob:before{inset:-12px;border-width:2px}
+.sample-edit canvas{border:5px solid #151618;border-radius:3px;box-shadow:0 1px 0 #77797b,inset 0 0 5px #000}
+.screw{width:20px;height:20px;font-size:18px;background:radial-gradient(circle at 35% 25%,#a6a8aa,#55575a 48%,#17181a 80%);box-shadow:0 1px 2px #000}
+footer{border-top:1px solid #a1a2a3}.kit-bank select{border:2px solid #141517;border-radius:2px;box-shadow:0 1px 0 #77797b}
