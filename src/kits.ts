@@ -1,5 +1,5 @@
 /** Original synthesis recipes; names describe inspiration, not hardware emulation. */
-export type KitId = "classic" | "sr88" | "808" | "909" | "kr55";
+export type KitId = "classic" | "sr88" | "808" | "909" | "kr55" | "cr78" | "606" | "ambient";
 export type KitRecipe = {
   label: string;
   description: string;
@@ -80,4 +80,7 @@ export const kits: Record<Exclude<KitId, "classic">, KitRecipe> = {
     wood: 1320,
     drive: 1.15,
   },
+  cr78: {label:"COMPURHYTHM 78",description:"CR-78-inspired soft rhythm box; expanded voice set",durations:[.26,.15,.12,.22,.17,.045,.15,.07,1.4],openHat:.23,kick:[91,55,.018],snare:[165,285],toms:[140,230],metal:[211,307,419,563,731,997],hatCutoff:4600,noiseCutoff:1250,clapGap:.009,wood:1450,drive:1.15},
+  "606": {label:"COMPACT 06",description:"606-inspired tight analog percussion",durations:[.31,.17,.13,.25,.19,.055,.14,.05,1.8],openHat:.32,kick:[105,49,.021],snare:[190,340],toms:[145,240],metal:[205,304,369,522,800,1047],hatCutoff:7800,noiseCutoff:2300,clapGap:.01,wood:2200,drive:1.25},
+  ambient: {label:"DRIFT",description:"Original extended ambient percussion",durations:[1.2,.65,.7,1.1,.85,.18,.7,.25,4.2],openHat:1.4,kick:[70,36,.12],snare:[112,197],toms:[83,137],metal:[173,251,389,557,809,1217],hatCutoff:3800,noiseCutoff:900,clapGap:.022,wood:970,drive:1},
 };

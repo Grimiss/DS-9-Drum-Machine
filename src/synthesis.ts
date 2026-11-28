@@ -12,7 +12,7 @@ export function synthesizeKit(
   v: Voice,
   kit: KitRecipe,
 ) {
-  if(lane===8){synthesizeCymbal(c,output,time,duration,v,kit);return;}
+  if(lane===8 && kit.label === "MEMORY 88"){synthesizeCymbal(c,output,time,duration,v,kit);return;}
   const pitch = 2 ** ((v.tune - 0.5) * 2);
   const brightness = 2 ** ((v.tone - 0.5) * 2);
   const bus = c.createGain();
@@ -80,7 +80,7 @@ export function synthesizeKit(
     const buffer = c.createBuffer(1, length, c.sampleRate),
       data = buffer.getChannelData(0);
     // Repeatable excitation makes factory-kit renders stable for testing and auditioning.
-    let seed = 7919 + lane * 3571 + Math.round(kit.kick[0]);
+    let seed = (Math.random() * 2147483647) | 0;
     for (let n = 0; n < length; n++) {
       seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
       data[n] = seed / 2147483648;
@@ -96,12 +96,19 @@ export function synthesizeKit(
     source.stop(time + duration);
   };
   if (lane === 0) {
-    oscillator(kit.kick[0], "sine", 1, duration, kit.kick[1], kit.kick[2]);
+    if (kit.label === "DEEP 08") {
+      // Triggered damped resonator approximation: short pitch transient, long fundamental.
+      oscillator(kit.kick[1]*1.65, "sine", 1.15, duration, kit.kick[1], .012);
+      oscillator(kit.kick[1]*2, "sine", .12, duration*.22);
+    } else if (kit.label === "RHYTHM 55") {
+      oscillator(kit.kick[1]*1.12, "sine", 1, duration, kit.kick[1], .008);
+      oscillator(kit.kick[1]*2.1, "sine", .16, duration*.18);
+    } else oscillator(kit.kick[0], "sine", 1, duration, kit.kick[1], kit.kick[2]);
     noise(kit.drive > 2 ? 0.7 : 0.18, 0.012, 1800);
     if (kit.drive > 2)
       oscillator(kit.kick[0] * 1.8, "triangle", 0.2, 0.025, 70, 0.015);
   } else if (lane === 1) {
-    oscillator(kit.snare[0], "triangle", 0.55, duration * 0.5);
+    oscillator(kit.snare[0], kit.label === "DEEP 08" ? "sine" : "triangle", 0.55, duration * 0.5);
     oscillator(kit.snare[1], "sine", 0.22, duration * 0.35);
     noise(0.9, duration, kit.noiseCutoff);
   } else if (lane === 2) {
@@ -134,7 +141,7 @@ export function synthesizeKit(
       o.type = "square";
       o.frequency.value = Math.min(
         c.sampleRate * 0.45,
-        hz * pitch * (lane === 5 ? 4 : 2),
+        hz * pitch * (kit.label === "DEEP 08" ? 1 : lane === 5 ? 2 : 1),
       );
       o.connect(metal);
       o.start(time);
