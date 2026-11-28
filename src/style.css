@@ -724,3 +724,21 @@ body{position:fixed;inset:0;display:block;padding:env(safe-area-inset-top,0px) e
 .knob-wrap:focus-within .knob{outline:2px solid #e9d9b4;outline-offset:3px}
 .swing .knob-wrap::before{content:'';position:absolute;inset:-16px -3px;touch-action:none}
 .knob-wrap.adjusting::after{content:attr(data-value);position:absolute;top:100%;left:50%;transform:translateX(-50%);z-index:8;background:#11170e;color:#ffe3a0;border:1px solid #baaa7c;border-radius:4px;padding:3px 6px;font:bold 12px Arial,sans-serif;pointer-events:none;white-space:nowrap}
+
+/* Track 5: red anodised accents, neutral screen printing and moulded controls. */
+.machine{border-color:#45464a;color:#dddcd5;background:repeating-linear-gradient(0deg,#ffffff03 0 1px,transparent 1px 3px),linear-gradient(145deg,#303236,#191b1e 65%,#111214)}
+header{border-bottom-color:#b52e32}header em{color:#d84a4e}
+.sequencer,.editor,fieldset,.link{border-color:#77797b;border-radius:6px;background:#17191b66}
+.lane{border-bottom-color:#55575a}
+button{color:#e1dfd8;background:linear-gradient(#45474a,#25272a 48%,#17181a);border-color:#111214;box-shadow:inset 0 1px 1px #ffffff38,0 3px 4px #000}
+.display{background:linear-gradient(#230d12,#3c171c);border-color:#783039;color:#ff8b89;text-shadow:0 0 4px #e54b4b}
+.knob{border-color:#17181a;background:repeating-conic-gradient(#292b2e 0deg 5deg,#35373a 5deg 8deg);box-shadow:inset 0 0 0 6px #303236,0 0 0 1px #77797b,0 5px 8px #000}
+.knob:before{border-color:#a6a7a5}.knob i{background:#e34c50;box-shadow:none}
+.amber,.sample-edit #trim,#closed{background:linear-gradient(#f06a65,#a62c32)!important;color:#fff;box-shadow:inset 0 1px 2px #ffb1a0,0 0 5px #c3333344!important}
+.red{background:linear-gradient(#ffb2a1,#df514e)!important}.alt{background:linear-gradient(135deg,#a62c32 48%,#222 49% 52%,#ffb2a1 53%)!important}
+.step{background:linear-gradient(#55575a,#303236);border-radius:3px}.step.playing{outline-color:#f6ddd5}
+.length,.kit-bank select{background:#17191b;color:#e3dfd8;border-color:#747679}
+footer,.transport,.pattern{border-color:#77797b}.green{background:linear-gradient(#e46a65,#a62c32);color:#fff}.active{box-shadow:0 0 8px #e34c5077}#play::before{border-left-color:#fff}
+#midi-editor{background:#202226;border-color:#77797b;color:#dddcd5}#midi-editor .midi-heading{border-bottom-color:#b52e32}#midi-editor .midi-note{background:#c94449;border-color:#f58c87;box-shadow:none}#midi-playhead{background:#f58c87}
+#midi-labels,#midi-ruler,#midi-editor input,#midi-editor select,#midi-editor .midi-label button{background:#292b2e;color:#dddcd5}
+.sample-edit canvas{background:#1b0c10;border-color:#783039}
