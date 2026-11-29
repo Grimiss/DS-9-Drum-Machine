@@ -55,6 +55,18 @@ root.querySelectorAll<HTMLElement>(".trigger-pad").forEach(pad=>{
   pad.addEventListener("pointerdown",e=>{if(e.button!==0)return;e.preventDefault();void hitPad(pad,e.shiftKey);});
   pad.addEventListener("click",e=>{if(e.detail===0)void hitPad(pad,e.shiftKey);});
 });
+const audioReset=document.createElement("button");
+audioReset.id="audio-reset";audioReset.textContent="AUDIO RESET";
+audioReset.title="Restart audio without clearing patterns or mixer settings";
+audioReset.style.cssText="position:absolute;right:24px;top:12px;z-index:5;font-size:10px;padding:4px 8px;min-height:24px";
+root.querySelector(".machine")!.append(audioReset);
+audioReset.onclick=async()=>{
+ if(audioReset.disabled)return;
+ audioReset.disabled=true;audioReset.textContent="RESETTING";
+ try{$("stop").click();await engine.resetAudio();audioReset.textContent=engine.context?.state==="running"?"AUDIO RESET":"AUDIO RETRY";$("track-status").textContent="Audio engine: "+engine.context?.state;}
+ catch(e){audioReset.textContent="AUDIO RETRY";$("track-status").textContent="Audio reset failed: "+String(e);}
+ finally{audioReset.disabled=false;}
+};
 const topControls = document.createElement("section");
 topControls.className = "top-controls";
 root.querySelector(".machine")!.append(topControls);

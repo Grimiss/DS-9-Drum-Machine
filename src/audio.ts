@@ -64,6 +64,15 @@ export class Engine {
     }
     this.active.clear();
   }
+  async resetAudio() {
+    this.silence();
+    const old=this.context;
+    this.context=undefined;this.master=undefined;this.hat=undefined;
+    this.trackBuses=[];this.channelNodes=[];this.fxInputs=undefined;this.fxNodes=undefined;
+    // Request closure before creating the replacement within the same user gesture.
+    const closing=old && old.state!=="closed" ? old.close().catch(()=>{}) : Promise.resolve();
+    await Promise.all([closing,this.unlock()]);
+  }
   async unlock() {
     this.context ??= new AudioContext();
     if (!this.master) {
