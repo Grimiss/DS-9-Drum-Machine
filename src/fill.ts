@@ -28,10 +28,10 @@ export class FillState {
     if (this.state(tick) !== "active") return base;
     const p = ((tick % 16) + 16) % 16;
     if (voice === 1 && (p % 2 === 0 || p >= 12)) return 1;
-    if (voice === 3 && [8, 11, 14].includes(p)) return 1;
-    if (voice === 4 && [9, 12, 15].includes(p)) return 1;
-    if (voice === 5 && p % 2 === 1) return 1;
-    if (voice === 6 && [7, 15].includes(p)) return 1;
+    if (voice === 4 && [8, 11, 14].includes(p)) return 1;
+    if (voice === 4 && [9, 12, 15].includes(p)) return 2;
+    if (voice === 2 && p % 2 === 1) return 1;
+    if (voice === 7 && [7, 15].includes(p)) return 1;
     return base;
   }
 }

@@ -114,7 +114,7 @@ export class Engine {
       output = this.trackBuses[i];
     }
     const lane=i;
-    i=[0,1,5,5,3,4,state===2?7:2,6,8][lane];
+    i=[0,1,5,5,state===2?4:3,2,7,6,8][lane];
     if(lane===3)state=2;else if(lane===2)state=1;
     const recipe = this.kit === "classic" ? undefined : kits[this.kit];
     const circuit = v.mode === "analog" && (this.kit === "808" || this.kit === "909") ? this.kit : undefined;

@@ -3,9 +3,9 @@ export const names = [
   "SNARE",
   "CLOSED HI-HAT",
   "OPEN HI-HAT",
-  "LOW TOM",
-  "HIGH TOM",
-  "CLAP / CLAVES",
+  "LOW / HIGH TOM",
+  "CLAP",
+  "CLAVES",
   "PERCUSSION",
   "CYMBAL",
 ];
