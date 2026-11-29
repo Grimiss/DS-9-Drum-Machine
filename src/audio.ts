@@ -4,6 +4,13 @@ import { kits, type KitId } from "./kits";
 import { synthesizeKit } from "./synthesis";
 import { isAudible, type Voice } from "./state";
 export class Engine {
+  fx = {compression:.55,reverb:.16,delay:.08};
+  private fxNodes?: {dry:GainNode,verb:GainNode,echo:GainNode};
+  setFX(key:keyof Engine["fx"],value:number){
+    this.fx[key]=Math.max(0,Math.min(1,value));
+    if(this.master){this.master.threshold.value=-6-this.fx.compression*22;this.master.ratio.value=1+this.fx.compression*7;}
+    if(this.fxNodes){this.fxNodes.verb.gain.value=this.fx.reverb*.65;this.fxNodes.echo.gain.value=this.fx.delay*.55;}
+  }
   kit: KitId = "classic";
   context?: AudioContext;
   master?: DynamicsCompressorNode;
@@ -55,7 +62,12 @@ export class Engine {
       this.master.ratio.value = 8;
       const gain = this.context.createGain();
       gain.gain.value = 0.45;
-      this.master.connect(gain).connect(this.context.destination);
+      const c=this.context, dry=c.createGain(),verb=c.createGain(),echo=c.createGain(),conv=c.createConvolver(),delay=c.createDelay(2),feedback=c.createGain(),damp=c.createBiquadFilter();
+      const ir=c.createBuffer(2,Math.floor(c.sampleRate*2.8),c.sampleRate);
+      for(let ch=0;ch<2;ch++){const a=ir.getChannelData(ch);for(let n=0;n<a.length;n++)a[n]=(Math.random()*2-1)*Math.exp(-n/(c.sampleRate*.48))*.25;}
+      conv.buffer=ir;delay.delayTime.value=.375;feedback.gain.value=.36;damp.type="lowpass";damp.frequency.value=3200;
+      this.master.connect(dry).connect(gain);this.master.connect(conv).connect(verb).connect(gain);this.master.connect(delay).connect(echo).connect(gain);delay.connect(damp).connect(feedback).connect(delay);gain.connect(c.destination);
+      this.fxNodes={dry,verb,echo};for(const k of ["compression","reverb","delay"] as const)this.setFX(k,this.fx[k]);
     }
     if (!this.trackBuses.length)
       this.trackBuses = Array.from({ length: 9 }, (_, i) => {
@@ -91,6 +103,9 @@ export class Engine {
       };
       output = this.trackBuses[i];
     }
+    const lane=i;
+    i=[0,1,5,5,3,4,state===2?7:2,6,8][lane];
+    if(lane===3)state=2;else if(lane===2)state=1;
     const recipe = this.kit === "classic" ? undefined : kits[this.kit];
     const circuit = v.mode === "analog" && (this.kit === "808" || this.kit === "909") ? this.kit : undefined;
     const c = context,

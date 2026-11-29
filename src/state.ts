@@ -1,12 +1,12 @@
 export const names = [
   "KICK",
   "SNARE",
-  "CLAP",
+  "CLOSED HI-HAT",
+  "OPEN HI-HAT",
   "LOW TOM",
   "HIGH TOM",
-  "HI-HAT (C/H)",
+  "CLAP / CLAVES",
   "PERCUSSION",
-  "CLAVES",
   "CYMBAL",
 ];
 export type Lane = { steps: number[]; length: number };
@@ -37,7 +37,7 @@ export const demo = (): Lane[] => {
     [1, 5, 9, 13],
     [4, 12],
   ].forEach((s, i) =>
-    s.forEach((n) => (p[i].steps[n] = i === 5 && n % 4 === 2 ? 2 : 1)),
+    s.forEach((n) => (p[i].steps[n] = 1)),
   );
   [16, 12, 16, 7, 11, 16, 9, 5, 13].forEach((l, i) => (p[i].length = l));
   return p;

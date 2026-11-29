@@ -3,13 +3,13 @@ import type { Voice } from "./state";
 // Time constants below are e-folding times, not hard envelope endpoints.
 export function circuitVoice(c:BaseAudioContext,out:GainNode,lane:number,state:number,time:number,v:Voice,model:"808"|"909"){
  const nine=model==="909", pitch=2**((v.tune-.5)*2), decay=2**((v.decay-.4)*4), tone=2**((v.tone-.5)*2);
- const open=state===2, tau=[nine?.095:.18,.065,.085,.12,.095,open?.19:.025,.075,.025,.65][lane]*decay;
+ const open=state===2, tau=[nine?.145:.25,.095,.11,.15,.12,open?.32:.045,.075,.025,1.25][lane]*decay;
  const length=Math.min(12,Math.max(.09,tau*9+.06)), sr=c.sampleRate;
  const buffer=c.createBuffer(1,Math.ceil(length*sr),sr), data=buffer.getChannelData(0);
  let phase=0,phase2=0,lo=0,hi=0,metalLo=0,metalHi=0,pcm=0,pcmClock=0,seed=(Math.random()*2147483647)|0;
  const exp=(t:number,d:number)=>Math.exp(-t/Math.max(.0001,d));
  const a=(f:number)=>1-Math.exp(-2*Math.PI*Math.min(sr*.44,f)/sr);
- const lowA=a(850*tone),highA=a(4800*tone),metalA=a((nine?5700:7100)*tone),metalB=a(10500*tone);
+ const lowA=a(850*tone),highA=a(4800*tone),metalA=a((nine?3200:3900)*tone),metalB=a(7800*tone);
  const freqs=[205.3,304.4,369.6,522.7,800,1047.6];
  const modes=[317,487,731,1091,1583,2317,3371,4877,6971,9137,11239];
  const phases=modes.map(()=>Math.random()*Math.PI*2);
@@ -39,16 +39,16 @@ export function circuitVoice(c:BaseAudioContext,out:GainNode,lane:number,state:n
    if(nine){
     // Procedural metallic excitation rendered through a low-resolution sample-and-hold stage.
     pcmClock+= (lane===5?25000:28000)*pitch/sr;
-    if(n===0||pcmClock>=1){pcmClock%=1;for(let k=0;k<modes.length;k++)raw+=Math.sin(2*Math.PI*modes[k]*pitch*t+phases[k])*exp(t,(lane===5?.08:.9)/(1+k*.13))/(3+k*.32);raw+=noise*.48;pcm=Math.round(Math.max(-1,Math.min(1,raw))*127)/127;}
+    if(n===0||pcmClock>=1){pcmClock%=1;for(let k=0;k<modes.length;k++)raw+=Math.sin(2*Math.PI*modes[k]*pitch*t+phases[k])*exp(t,(lane===5?.24:2.1)/(1+k*.13))/(3+k*.32);raw+=noise*.22;pcm=Math.round(Math.max(-1,Math.min(1,raw))*127)/127;}
     raw=pcm;
    }else{for(let k=0;k<freqs.length;k++)raw+=((t*freqs[k]*pitch+offsets[k])%1<.5?1:-1)/6;}
    metalLo+=metalA*(raw-metalLo);metalHi+=metalB*(raw-metalHi);
-   y=(lane===5?1.8:1.35)*(metalHi-metalLo)*exp(t,tau)+ (lane===8?.35:.15)*(raw-metalHi)*exp(t,tau*.42);
+   y=(lane===5?2.2:1.9)*(metalHi-metalLo)*exp(t,tau)+ (lane===8?.12:.08)*(raw-metalHi)*exp(t,tau*.42);
   }else if(lane===6){
    if(nine)y=(.7*Math.sin(2*Math.PI*850*pitch*t)+.35*Math.sin(2*Math.PI*1640*pitch*t))*exp(t,.012*decay)+.24*band*exp(t,.006);
    else {const raw=((t*540*pitch)%1<.5?1:-1)+((t*800*pitch)%1<.5?1:-1);metalLo+=a(650*tone)*(raw-metalLo);metalHi+=a(2400*tone)*(raw-metalHi);y=.65*(metalHi-metalLo)*exp(t,tau);}
   }else y=(.75*Math.sin(2*Math.PI*(nine?1900:2450)*pitch*t)+.17*Math.sin(2*Math.PI*3100*pitch*t))*exp(t,tau*.45);
-  data[n]=Math.max(-1,Math.min(1,y))*Math.min(1,t/.00035)*Math.min(1,(length-t)/.008);
+  data[n]=Math.tanh(y*(lane===0?2.5:lane===1?2.1:lane===5||lane===8?1.35:1.8))/Math.tanh(1.5)*Math.min(1,t/.00035)*Math.min(1,(length-t)/.008);
  }
  const source=c.createBufferSource();source.buffer=buffer;source.connect(out);source.start(time);
  return length;

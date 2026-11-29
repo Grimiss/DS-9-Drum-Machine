@@ -25,7 +25,7 @@ root.innerHTML = `<div class="machine"><header><b>GRIMISS <small>AMBIENT</small>
   .map(([id, k]) => `<option value="${id}">${k.label}</option>`)
   .join(
     "",
-  )}</select></div></header><section class="sequencer"><div class="numbers"><span>TRACK</span><span>INSTRUMENT</span><div class="lane-parameter-head"><span>LEVEL</span><span>TUNE</span><span>DECAY</span><span>TONE</span></div><span>SAMPLE</span><div class="step-numbers">${Array.from({ length: 16 }, (_, i) => `<span>${i + 1}</span>`).join("")}</div><span>LEN</span></div><div id="lanes"></div><div class="legend"><b class="key"></b> = OFF <b class="key amber"></b> = CLOSED HI-HAT (CH) <b class="key red"></b> = OPEN HI-HAT (OH) <b class="key alt"></b> = CH → OH (ALT)<span id="track-status" role="status" aria-live="polite">Sample buttons open each instrument’s editor</span></div></section><section class="editor"><div class="voice-heading"><button id="prev">◀︎</button><div class="display" id="voice-name"></div><button id="next">▶︎</button></div><div class="modes"><button id="analog">ANALOG</button><button id="sample">SAMPLE</button><button id="sample-preview">PREVIEW</button><button id="load-sample">LOAD</button></div><div class="hat-controls"><fieldset><legend>HI-HAT MODE</legend><button id="closed">CLOSED</button><button id="open">OPEN</button></fieldset><fieldset><legend>CHOKE</legend><button class="amber" disabled title="Closed hi-hats always choke open hats">OH → CH</button></fieldset></div><fieldset class="sample-edit"><legend>SAMPLE EDIT</legend><canvas id="wave" width="310" height="80"></canvas><button id="trim">TRIM</button><button id="reverse">REV</button><div class="knobs" id="sample-knobs"></div></fieldset><div id="notice" role="status">SELECT A VOICE • CLICK ITS NAME TO AUDITION</div></section><footer><div class="transport"><button id="play" class="green">▶︎</button><button id="stop">■</button><button id="record" title="Arm quantized live pad recording" aria-pressed="false">●</button><button id="pause">Ⅱ</button></div><div class="tempo"><label>TEMPO</label><div><button id="slower">◀︎</button><input id="bpm" class="display" type="number" min="30" max="300" value="120.0"><button id="faster">▶︎</button></div></div><div class="swing"><label>SWING</label><div id="swing-knob"></div></div><div class="pattern"><label>PATTERN</label><div><button id="pattern-prev">◀︎</button><span class="display" id="pattern-name">A</span><button id="pattern-next">▶︎</button></div></div><div id="slots">${["A", "B", "C", "D"].map((n, i) => `<button data-slot="${i}">${n}</button>`).join("")}</div><button id="length">SET<br>LENGTH</button><div class="link"><span>○ LINK GMC-9000</span><div><button disabled title="Future GMC integration">LAYER</button><button disabled title="Future GMC integration">REPLACE</button></div></div><button id="reset">RESET<br>ALL</button><div class="files"><button id="load">LOAD</button><button id="save">SAVE</button><button id="copy">COPY</button><button id="paste">PASTE</button></div><button id="clear">CLEAR</button></footer><section class="trigger-bank"><div class="pad-brand">TRIGGER PADS<span></span></div>${names.map((name,i)=>`<div class="pad-unit"><button class="trigger-pad" data-pad="${i}" aria-label="Trigger ${name}"></button><label>${i+1} ${name}</label></div>`).join("")}</section></div><input id="sample-file" type="file" accept="audio/wav,audio/*" hidden><input id="pattern-file" type="file" accept="application/json" hidden>`;
+  )}</select></div></header><section class="sequencer"><div class="numbers"><span>TRACK</span><span>INSTRUMENT</span><div class="lane-parameter-head"><span>LEVEL</span><span>TUNE</span><span>DECAY</span><span>TONE</span></div><span>SAMPLE</span><div class="step-numbers">${Array.from({ length: 16 }, (_, i) => `<span>${i + 1}</span>`).join("")}</div><span>LEN</span></div><div id="lanes"></div><div class="legend"><b class="key"></b> = OFF <b class="key amber"></b> = ACTIVE <b class="key red"></b> = CLAVES <b class="key alt"></b> = ALTERNATE<span id="track-status" role="status" aria-live="polite">Sample buttons open each instrument’s editor</span></div></section><section class="editor"><div class="voice-heading"><button id="prev">◀︎</button><div class="display" id="voice-name"></div><button id="next">▶︎</button></div><div class="modes"><button id="analog">ANALOG</button><button id="sample">SAMPLE</button><button id="sample-preview">PREVIEW</button><button id="load-sample">LOAD</button></div><div class="hat-controls"><fieldset><legend>HI-HAT MODE</legend><button id="closed">CLOSED</button><button id="open">OPEN</button></fieldset><fieldset><legend>CHOKE</legend><button class="amber" disabled title="Closed hi-hats always choke open hats">OH → CH</button></fieldset></div><fieldset class="sample-edit"><legend>SAMPLE EDIT</legend><canvas id="wave" width="310" height="80"></canvas><button id="trim">TRIM</button><button id="reverse">REV</button><div class="knobs" id="sample-knobs"></div></fieldset><div id="notice" role="status">SELECT A VOICE • CLICK ITS NAME TO AUDITION</div></section><footer><div class="transport"><button id="play" class="green">▶︎</button><button id="stop">■</button><button id="record" title="Arm quantized live pad recording" aria-pressed="false">●</button><button id="pause">Ⅱ</button></div><div class="tempo"><label>TEMPO</label><div><button id="slower">◀︎</button><input id="bpm" class="display" type="number" min="30" max="300" value="120.0"><button id="faster">▶︎</button></div></div><div class="swing"><label>SWING</label><div id="swing-knob"></div></div><div class="pattern"><label>PATTERN</label><div><button id="pattern-prev">◀︎</button><span class="display" id="pattern-name">A</span><button id="pattern-next">▶︎</button></div></div><div id="slots">${["A", "B", "C", "D"].map((n, i) => `<button data-slot="${i}">${n}</button>`).join("")}</div><button id="length">SET<br>LENGTH</button><div class="link"><span>○ LINK GMC-9000</span><div><button disabled title="Future GMC integration">LAYER</button><button disabled title="Future GMC integration">REPLACE</button></div></div><button id="reset">RESET<br>ALL</button><div class="files"><button id="load">LOAD</button><button id="save">SAVE</button><button id="copy">COPY</button><button id="paste">PASTE</button></div><button id="clear">CLEAR</button></footer><section class="trigger-bank"><div class="pad-brand">TRIGGER PADS<span></span></div>${names.map((name,i)=>`<div class="pad-unit"><button class="trigger-pad" data-pad="${i}" aria-label="Trigger ${name}"></button><label>${i+1} ${name}</label></div>`).join("")}</section></div><input id="sample-file" type="file" accept="audio/wav,audio/*" hidden><input id="pattern-file" type="file" accept="application/json" hidden>`;
 const $ = (id: string) => document.getElementById(id)!;
 const click = (id: string, fn: () => void) =>
   $(id).addEventListener("click", fn);
@@ -38,7 +38,7 @@ click("record", () => {
 });
 async function hitPad(pad: HTMLElement, openHat = false) {
   const lane = Number(pad.dataset.pad);
-  const state = lane === 5 && openHat ? 2 : 1;
+  const state = lane === 6 && openHat ? 2 : 1;
   pad.classList.add("hit");
   setTimeout(()=>pad.classList.remove("hit"),120);
   await engine.unlock();
@@ -220,6 +220,9 @@ click("song-open", () => {
   songEditor.open();
   backgroundA11y();
 });
+const fxPanel=document.createElement("section");fxPanel.className="master-fx";fxPanel.innerHTML='<h3>MASTER EFFECTS</h3>';
+for(const key of ["compression","reverb","delay"] as const){const label=document.createElement("label");label.textContent=key.toUpperCase();const f=document.createElement("input");f.type="range";f.min="0";f.max="1";f.step=".01";f.value=String(engine.fx[key]);const value=document.createElement("output");value.textContent=Math.round(engine.fx[key]*100)+"%";f.oninput=()=>{engine.setFX(key,Number(f.value));value.textContent=Math.round(Number(f.value)*100)+"%";};label.append(f,value);fxPanel.append(label);}
+mixer.dialog.append(fxPanel);
 mixer.dialog.addEventListener("close", backgroundA11y);
 songEditor.dialog.addEventListener("close", backgroundA11y);
 mixer.dialog.addEventListener("wheel", wheelFromMixer, { passive: false });
@@ -305,7 +308,7 @@ function render() {
   $("sample-dialog-title").textContent =
     `${names[selected]} · SAMPLE LOAD / EDIT`;
   (sampleDialog.querySelector(".hat-controls") as HTMLElement).hidden =
-    selected !== 5;
+    true;
   $("voice-name").textContent = `VOICE: ${names[selected]}`;
   $("pattern-name").textContent = "ABCD"[slot];
   document
@@ -405,7 +408,7 @@ function editStep(button: HTMLElement) {
     step = Number(button.dataset.step);
   const l = patterns[slot][lane];
   if (lengthMode) l.length = step + 1;
-  else l.steps[step] = (l.steps[step] + 1) % (lane === 5 ? 3 : 2);
+  else l.steps[step] = (l.steps[step] + 1) % (lane === 6 ? 3 : 2);
   // Preserve DOM nodes while dragging so pointer tracking and focus stay stable.
   const row = button.closest(".lane")!;
   row.querySelector("[data-length]")!.textContent = String(l.length);
