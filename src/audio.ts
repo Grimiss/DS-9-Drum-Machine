@@ -5,11 +5,15 @@ import { synthesizeKit } from "./synthesis";
 import { isAudible, type Voice } from "./state";
 export class Engine {
   fx = {compression:.55,reverb:.16,delay:.08};
+  channelFX = Array.from({length:9},()=>({compression:0.25,reverb:0,delay:0}));
+  private channelNodes: {comp:DynamicsCompressorNode,verb:GainNode,echo:GainNode}[]=[];
+  setChannelFX(i:number,key:"compression"|"reverb"|"delay",value:number){const v=Math.max(0,Math.min(1,value));this.channelFX[i][key]=v;const n=this.channelNodes[i];if(!n)return;if(key==="compression"){n.comp.threshold.value=-5-v*30;n.comp.ratio.value=1+v*11;}else n[key==="reverb"?"verb":"echo"].gain.value=v;}
+  private fxInputs?: {verb:ConvolverNode,echo:DelayNode};
   private fxNodes?: {dry:GainNode,verb:GainNode,echo:GainNode};
   setFX(key:keyof Engine["fx"],value:number){
     this.fx[key]=Math.max(0,Math.min(1,value));
     if(this.master){this.master.threshold.value=-6-this.fx.compression*22;this.master.ratio.value=1+this.fx.compression*7;}
-    if(this.fxNodes){this.fxNodes.verb.gain.value=this.fx.reverb*.65;this.fxNodes.echo.gain.value=this.fx.delay*.55;}
+    if(this.fxNodes){this.fxNodes.verb.gain.value=this.fx.reverb;this.fxNodes.echo.gain.value=this.fx.delay;}
   }
   kit: KitId = "classic";
   context?: AudioContext;
@@ -66,8 +70,8 @@ export class Engine {
       const ir=c.createBuffer(2,Math.floor(c.sampleRate*2.8),c.sampleRate);
       for(let ch=0;ch<2;ch++){const a=ir.getChannelData(ch);for(let n=0;n<a.length;n++)a[n]=(Math.random()*2-1)*Math.exp(-n/(c.sampleRate*.48))*.25;}
       conv.buffer=ir;delay.delayTime.value=.375;feedback.gain.value=.36;damp.type="lowpass";damp.frequency.value=3200;
-      this.master.connect(dry).connect(gain);this.master.connect(conv).connect(verb).connect(gain);this.master.connect(delay).connect(echo).connect(gain);delay.connect(damp).connect(feedback).connect(delay);gain.connect(c.destination);
-      this.fxNodes={dry,verb,echo};for(const k of ["compression","reverb","delay"] as const)this.setFX(k,this.fx[k]);
+      this.master.connect(dry).connect(gain);conv.connect(verb).connect(gain);delay.connect(echo).connect(gain);delay.connect(damp).connect(feedback).connect(delay);gain.connect(c.destination);
+      this.fxInputs={verb:conv,echo:delay};this.fxNodes={dry,verb,echo};for(const k of ["compression","reverb","delay"] as const)this.setFX(k,this.fx[k]);
     }
     if (!this.trackBuses.length)
       this.trackBuses = Array.from({ length: 9 }, (_, i) => {
@@ -76,7 +80,7 @@ export class Engine {
           this.trackAudible[i] ? this.trackLevels[i] : 0,
           this.context!.currentTime,
         );
-        bus.connect(this.master!);
+        const c=this.context!,comp=c.createDynamicsCompressor(),verb=c.createGain(),echo=c.createGain();comp.attack.value=.003;comp.release.value=.12;bus.connect(comp);comp.connect(this.master!);comp.connect(verb).connect(this.fxInputs!.verb);comp.connect(echo).connect(this.fxInputs!.echo);this.channelNodes[i]={comp,verb,echo};for(const k of ["compression","reverb","delay"] as const)this.setChannelFX(i,k,this.channelFX[i][k]);
         return bus;
       });
     await this.context.resume();

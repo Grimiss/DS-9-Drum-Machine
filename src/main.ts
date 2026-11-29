@@ -223,6 +223,20 @@ click("song-open", () => {
 const fxPanel=document.createElement("section");fxPanel.className="master-fx";fxPanel.innerHTML='<h3>MASTER EFFECTS</h3>';
 for(const key of ["compression","reverb","delay"] as const){const label=document.createElement("label");label.textContent=key.toUpperCase();const f=document.createElement("input");f.type="range";f.min="0";f.max="1";f.step=".01";f.value=String(engine.fx[key]);const value=document.createElement("output");value.textContent=Math.round(engine.fx[key]*100)+"%";f.oninput=()=>{engine.setFX(key,Number(f.value));value.textContent=Math.round(Number(f.value)*100)+"%";};label.append(f,value);fxPanel.append(label);}
 mixer.dialog.append(fxPanel);
+mixer.dialog.querySelectorAll<HTMLElement>(".mixer-channel").forEach((channel,i)=>{
+ const rack=document.createElement("div");rack.className="channel-fx";
+ for(const key of ["compression","reverb","delay"] as const){
+  const label=document.createElement("label");label.textContent=key==="compression"?"COMP":key.toUpperCase();
+  const dial=document.createElement("button");dial.className="channel-fx-dial";dial.setAttribute("role","slider");dial.setAttribute("aria-label",names[i]+" "+key);dial.setAttribute("aria-valuemin","0");dial.setAttribute("aria-valuemax","100");
+  const read=document.createElement("output");
+  const update=(v:number)=>{engine.setChannelFX(i,key,v);const n=engine.channelFX[i][key];dial.style.setProperty("--angle",(-135+n*270)+"deg");dial.setAttribute("aria-valuenow",String(Math.round(n*100)));read.textContent=Math.round(n*100)+"%";};
+  update(engine.channelFX[i][key]);
+  dial.onpointerdown=e=>{e.preventDefault();dial.setPointerCapture(e.pointerId);const y=e.clientY,start=engine.channelFX[i][key];dial.onpointermove=m=>update(start+(y-m.clientY)/150);dial.onpointerup=dial.onpointercancel=()=>{dial.onpointermove=null;};};
+  dial.onkeydown=e=>{if(["ArrowUp","ArrowRight","ArrowDown","ArrowLeft"].includes(e.key)){e.preventDefault();update(engine.channelFX[i][key]+(["ArrowUp","ArrowRight"].includes(e.key)?.02:-.02));}};
+  dial.onwheel=e=>{e.preventDefault();e.stopPropagation();update(engine.channelFX[i][key]+(e.deltaY<0?.02:-.02));};
+  label.append(dial,read);rack.append(label);
+ }channel.append(rack);
+});
 mixer.dialog.addEventListener("close", backgroundA11y);
 songEditor.dialog.addEventListener("close", backgroundA11y);
 mixer.dialog.addEventListener("wheel", wheelFromMixer, { passive: false });
