@@ -20,11 +20,11 @@ export function circuitVoice(c:BaseAudioContext,out:GainNode,lane:number,state:n
   let y=0;
   if(lane===0){
    // 808 switched resonant frequency and secondary excitation; 909 fast VCO pitch sweep.
-   const f=(nine?55+145*exp(t,.013)+35*exp(t,.002):52+34*exp(t,.006))*pitch;
+   const f=(nine?55+145*exp(t,.013)+35*exp(t,.002):49.5+34*exp(t,.006))*pitch;
    phase+=2*Math.PI*f/sr;
    const body=Math.sin(phase)*exp(t,tau);
    y=nine? .86*Math.tanh(1.7*body)+.22*band*exp(t,.004)+.12*Math.sin(phase*2)*exp(t,.018):.94*body+.065*Math.sin(phase*2)*exp(t,.023)+.035*band*exp(t,.002);
-   if(!nine&&t>.006)y+=.055*Math.sin(2*Math.PI*52*pitch*(t-.006))*exp(t-.006,tau);
+   if(!nine&&t>.006)y+=.055*Math.sin(2*Math.PI*49.5*pitch*(t-.006))*exp(t-.006,tau);
   }else if(lane===1){
    const f=(nine?185:180)*pitch;phase+=2*Math.PI*f*(1+(nine?.13:.025)*exp(t,.012))/sr;phase2+=2*Math.PI*(nine?330:330)*pitch/sr;
    y=.39*Math.sin(phase)*exp(t,tau*.55)+.23*Math.sin(phase2)*exp(t,tau*.37)+(nine?.95:.78)*band*exp(t,tau)+.19*(noise-hi)*exp(t,tau*.48);
@@ -33,12 +33,12 @@ export function circuitVoice(c:BaseAudioContext,out:GainNode,lane:number,state:n
    y=band*(.95*burst+.64*(t>.032?exp(t-.032,tau):0));
   }else if(lane===3||lane===4){
    const f=(lane===3?(nine?92:100):(nine?155:165))*pitch;phase+=2*Math.PI*f*(1+(nine?.85:.19)*exp(t,.024))/sr;
-   y=.83*Math.sin(phase)*exp(t,tau)+.12*Math.sin(phase*2.03)*exp(t,tau*.42)+.12*lo*exp(t,.035);
+   y=.83*Math.sin(phase)*exp(t,tau)+.12*Math.sin(phase*2.03)*exp(t,tau*.42)+(nine?.12:lane===3?.28:.07)*lo*exp(t,tau*.8);
   }else if(lane===5||lane===8){
    let raw=0;
    if(nine){
     // Procedural metallic excitation rendered through a low-resolution sample-and-hold stage.
-    pcmClock+= (lane===5?25000:28000)*pitch/sr;
+    pcmClock+= (lane===5?30000:28000)*pitch/sr;
     if(n===0||pcmClock>=1){pcmClock%=1;for(let k=0;k<modes.length;k++)raw+=Math.sin(2*Math.PI*modes[k]*pitch*t+phases[k])*exp(t,(lane===5?.24:2.1)/(1+k*.13))/(3+k*.32);raw+=noise*.22;pcm=Math.round(Math.max(-1,Math.min(1,raw))*127)/127;}
     raw=pcm;
    }else{for(let k=0;k<freqs.length;k++)raw+=((t*freqs[k]*pitch+offsets[k])%1<.5?1:-1)/6;}
