@@ -33,7 +33,7 @@ export const kits: Record<Exclude<KitId, "classic">, KitRecipe> = {
     drive: 1.3,
   },
   "808": {
-    label: "DEEP 08",
+    label: "SF CIRCUIT 08",
     description:
       "808-inspired: rounded sub kick, airy snare, ringing toms and cowbell-like percussion",
     durations: [0.8, 0.21, 0.24, 0.42, 0.31, 0.065, 0.21, 0.055, 2.8],
@@ -49,7 +49,7 @@ export const kits: Record<Exclude<KitId, "classic">, KitRecipe> = {
     drive: 1,
   },
   "909": {
-    label: "DRIVE 09",
+    label: "SF CIRCUIT 09",
     description:
       "909-inspired: punchy kick, bright snare, aggressive clap and sizzling metallic hats",
     durations: [0.39, 0.19, 0.19, 0.28, 0.22, 0.075, 0.16, 0.065, 3.2],

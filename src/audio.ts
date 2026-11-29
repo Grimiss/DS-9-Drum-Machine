@@ -1,3 +1,4 @@
+import { circuitVoice } from "./circuit-voices";
 import { synthesizeCymbal } from "./cymbal";
 import { kits, type KitId } from "./kits";
 import { synthesizeKit } from "./synthesis";
@@ -91,6 +92,7 @@ export class Engine {
       output = this.trackBuses[i];
     }
     const recipe = this.kit === "classic" ? undefined : kits[this.kit];
+    const circuit = v.mode === "analog" && (this.kit === "808" || this.kit === "909") ? this.kit : undefined;
     const c = context,
       g = c.createGain(),
       dur =
@@ -107,15 +109,16 @@ export class Engine {
               : [0.4, 0.17, 0.16, 0.3, 0.22, 0.1, 0.13, 0.08, 2.8][i]) *
         (0.3 + v.decay * 2),
       pitch = 2 ** ((v.tune - 0.5) * 2);
-    g.gain.setValueAtTime(Math.max(0.001, v.level * 0.18), time);
-    if (i === 8 && v.mode === "analog") g.gain.setValueAtTime(0, time + dur);
+    g.gain.setValueAtTime(Math.max(0.001, v.level * (circuit ? 0.65 : 0.18)), time);
+    if (circuit) { /* voice owns its envelope */ }
+    else if (i === 8 && v.mode === "analog") g.gain.setValueAtTime(0, time + dur);
     else g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
     g.connect(output);
     if (context === this.context) {
       this.active.add(g);
       setTimeout(
         () => this.active.delete(g),
-        (time - c.currentTime + dur + 1) * 1000,
+        (time - c.currentTime + (circuit ? 13 : dur + 1)) * 1000,
       );
     }
     if (i === 5) {
@@ -149,6 +152,7 @@ export class Engine {
       synthesizeCymbal(c, g, time, dur, v);
       return;
     }
+    if (circuit) { circuitVoice(c,g,i,state,time,v,circuit); return; }
     if (recipe) {
       synthesizeKit(c, g, i, time, dur, v, recipe);
       return;
