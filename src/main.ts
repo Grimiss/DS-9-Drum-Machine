@@ -234,7 +234,10 @@ mixer.dialog.querySelectorAll<HTMLElement>(".mixer-channel").forEach((channel,i)
   dial.onpointerdown=e=>{e.preventDefault();dial.setPointerCapture(e.pointerId);const y=e.clientY,start=engine.channelFX[i][key];dial.onpointermove=m=>update(start+(y-m.clientY)/150);dial.onpointerup=dial.onpointercancel=()=>{dial.onpointermove=null;};};
   dial.onkeydown=e=>{if(["ArrowUp","ArrowRight","ArrowDown","ArrowLeft"].includes(e.key)){e.preventDefault();update(engine.channelFX[i][key]+(["ArrowUp","ArrowRight"].includes(e.key)?.02:-.02));}};
   dial.onwheel=e=>{e.preventDefault();e.stopPropagation();update(engine.channelFX[i][key]+(e.deltaY<0?.02:-.02));};
-  label.append(dial,read);rack.append(label);
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="channel-fx-switch";toggle.setAttribute("aria-label",names[i]+" "+key+" on/off");
+  const syncSwitch=()=>{const enabled=engine.channelFXEnabled[i][key];toggle.textContent=enabled?"ON":"OFF";toggle.setAttribute("aria-pressed",String(enabled));dial.classList.toggle("fx-bypassed",!enabled);};
+  toggle.onclick=()=>{engine.setChannelFXEnabled(i,key,!engine.channelFXEnabled[i][key]);syncSwitch();};syncSwitch();
+  label.append(dial,toggle,read);rack.append(label);
  }channel.append(rack);
 });
 mixer.dialog.addEventListener("close", backgroundA11y);

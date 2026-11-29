@@ -6,8 +6,13 @@ import { isAudible, type Voice } from "./state";
 export class Engine {
   fx = {compression:.55,reverb:.16,delay:.08};
   channelFX = Array.from({length:9},()=>({compression:0.25,reverb:0,delay:0}));
+  channelFXEnabled = Array.from({length:9},()=>({compression:true,reverb:true,delay:true}));
+  setChannelFXEnabled(i:number,key:"compression"|"reverb"|"delay",enabled:boolean){
+    this.channelFXEnabled[i][key]=enabled;
+    this.setChannelFX(i,key,this.channelFX[i][key]);
+  }
   private channelNodes: {comp:DynamicsCompressorNode,verb:GainNode,echo:GainNode}[]=[];
-  setChannelFX(i:number,key:"compression"|"reverb"|"delay",value:number){const v=Math.max(0,Math.min(1,value));this.channelFX[i][key]=v;const n=this.channelNodes[i];if(!n)return;if(key==="compression"){n.comp.threshold.value=-5-v*30;n.comp.ratio.value=1+v*11;}else n[key==="reverb"?"verb":"echo"].gain.value=v;}
+  setChannelFX(i:number,key:"compression"|"reverb"|"delay",value:number){const v=Math.max(0,Math.min(1,value));this.channelFX[i][key]=v;const n=this.channelNodes[i];if(!n)return;const amount=this.channelFXEnabled[i][key]?v:0;if(key==="compression"){n.comp.threshold.value=-5-amount*30;n.comp.ratio.value=1+amount*11;}else n[key==="reverb"?"verb":"echo"].gain.setTargetAtTime(amount,this.context!.currentTime,.008);}
   private fxInputs?: {verb:ConvolverNode,echo:DelayNode};
   private fxNodes?: {dry:GainNode,verb:GainNode,echo:GainNode};
   setFX(key:keyof Engine["fx"],value:number){
