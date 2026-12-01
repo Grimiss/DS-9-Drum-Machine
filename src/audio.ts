@@ -6,14 +6,18 @@ import { synthesizeKit } from "./synthesis";
 import { isAudible, type Voice } from "./state";
 export class Engine {
   fx = {compression:.55,reverb:.16,delay:.08};
-  channelFX = Array.from({length:9},()=>({compression:0.25,reverb:0,delay:0}));
-  channelFXEnabled = Array.from({length:9},()=>({compression:true,reverb:true,delay:true}));
-  setChannelFXEnabled(i:number,key:"compression"|"reverb"|"delay",enabled:boolean){
+  pan=Array(9).fill(0) as number[];
+  aux=Array.from({length:9},()=>[0,0]);
+  setPan(i:number,v:number){this.pan[i]=Math.max(-1,Math.min(1,v));const n=this.channelNodes[i];if(n)n.pan.pan.setTargetAtTime(this.pan[i],this.context!.currentTime,.01);}
+  setAux(i:number,k:number,v:number){this.aux[i][k]=Math.max(0,Math.min(1,v));}
+  channelFX = Array.from({length:9},()=>({compression:0.25,drive:0,reverb:0,delay:0}));
+  channelFXEnabled = Array.from({length:9},()=>({compression:true,drive:true,reverb:true,delay:true}));
+  setChannelFXEnabled(i:number,key:"compression"|"drive"|"reverb"|"delay",enabled:boolean){
     this.channelFXEnabled[i][key]=enabled;
     this.setChannelFX(i,key,this.channelFX[i][key]);
   }
-  private channelNodes: {comp:DynamicsCompressorNode,verb:GainNode,echo:GainNode}[]=[];
-  setChannelFX(i:number,key:"compression"|"reverb"|"delay",value:number){const v=Math.max(0,Math.min(1,value));this.channelFX[i][key]=v;const n=this.channelNodes[i];if(!n)return;const amount=this.channelFXEnabled[i][key]?v:0;if(key==="compression"){n.comp.threshold.value=-5-amount*30;n.comp.ratio.value=1+amount*11;}else n[key==="reverb"?"verb":"echo"].gain.setTargetAtTime(amount,this.context!.currentTime,.008);}
+  private channelNodes: {comp:DynamicsCompressorNode,verb:GainNode,echo:GainNode,pan:StereoPannerNode,drive:WaveShaperNode}[]=[];
+  setChannelFX(i:number,key:"compression"|"drive"|"reverb"|"delay",value:number){const v=Math.max(0,Math.min(1,value));this.channelFX[i][key]=v;const n=this.channelNodes[i];if(!n)return;const amount=this.channelFXEnabled[i][key]?v:0;if(key==="compression"){n.comp.threshold.value=-5-amount*30;n.comp.ratio.value=1+amount*11;}else if(key==="drive"){if(!amount)n.drive.curve=null;else{const curve=new Float32Array(1024),k=1+amount*12;for(let j=0;j<curve.length;j++){const x=j*2/(curve.length-1)-1;curve[j]=Math.tanh(k*x)/Math.tanh(k);}n.drive.curve=curve;}}else n[key==="reverb"?"verb":"echo"].gain.setTargetAtTime(amount,this.context!.currentTime,.008);}
   private fxInputs?: {verb:ConvolverNode,echo:DelayNode};
   private fxNodes?: {dry:GainNode,verb:GainNode,echo:GainNode};
   setFX(key:keyof Engine["fx"],value:number){
@@ -95,7 +99,7 @@ export class Engine {
           this.trackAudible[i] ? this.trackLevels[i] : 0,
           this.context!.currentTime,
         );
-        const c=this.context!,comp=c.createDynamicsCompressor(),verb=c.createGain(),echo=c.createGain();comp.attack.value=.003;comp.release.value=.12;bus.connect(comp);comp.connect(this.master!);comp.connect(verb).connect(this.fxInputs!.verb);comp.connect(echo).connect(this.fxInputs!.echo);this.channelNodes[i]={comp,verb,echo};for(const k of ["compression","reverb","delay"] as const)this.setChannelFX(i,k,this.channelFX[i][k]);
+        const c=this.context!,comp=c.createDynamicsCompressor(),verb=c.createGain(),echo=c.createGain();comp.attack.value=.003;comp.release.value=.12;const pan=c.createStereoPanner(),drive=c.createWaveShaper();pan.pan.value=this.pan[i];drive.oversample="2x";bus.connect(drive).connect(comp).connect(pan);pan.connect(this.master!);pan.connect(verb).connect(this.fxInputs!.verb);pan.connect(echo).connect(this.fxInputs!.echo);this.channelNodes[i]={comp,verb,echo,pan,drive};for(const k of ["compression","drive","reverb","delay"] as const)this.setChannelFX(i,k,this.channelFX[i][k]);
         return bus;
       });
     await this.context.resume();

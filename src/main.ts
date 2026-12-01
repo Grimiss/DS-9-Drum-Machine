@@ -248,7 +248,7 @@ for(const key of ["compression","reverb","delay"] as const){const label=document
 mixer.dialog.append(fxPanel);
 mixer.dialog.querySelectorAll<HTMLElement>(".mixer-channel").forEach((channel,i)=>{
  const rack=document.createElement("div");rack.className="channel-fx";
- for(const key of ["compression","reverb","delay"] as const){
+ for(const key of ["compression","drive","reverb","delay"] as const){
   const label=document.createElement("label");label.textContent=key==="compression"?"COMP":key.toUpperCase();
   const dial=document.createElement("button");dial.className="channel-fx-dial";dial.setAttribute("role","slider");dial.setAttribute("aria-label",names[i]+" "+key);dial.setAttribute("aria-valuemin","0");dial.setAttribute("aria-valuemax","100");
   const read=document.createElement("output");
@@ -262,6 +262,9 @@ mixer.dialog.querySelectorAll<HTMLElement>(".mixer-channel").forEach((channel,i)
   toggle.onclick=()=>{engine.setChannelFXEnabled(i,key,!engine.channelFXEnabled[i][key]);syncSwitch();};syncSwitch();
   label.append(dial,toggle,read);rack.append(label);
  }channel.append(rack);
+ const routing=document.createElement("div");routing.className="mixer-routing";
+ for(const key of ["PAN","AUX 1","AUX 2"] as const){const label=document.createElement("label");label.textContent=key;const dial=document.createElement("button");dial.className="channel-fx-dial";dial.setAttribute("role","slider");dial.setAttribute("aria-label",names[i]+" "+key);const read=document.createElement("output");const isPan=key==="PAN",idx=key==="AUX 1"?0:1;const get=()=>isPan?(engine.pan[i]+1)/2:engine.aux[i][idx];const update=(v:number)=>{v=Math.max(0,Math.min(1,v));if(isPan)engine.setPan(i,v*2-1);else engine.setAux(i,idx,v);dial.style.setProperty("--angle",(-135+v*270)+"deg");dial.setAttribute("aria-valuenow",String(Math.round(v*100)));read.textContent=isPan?(Math.abs(v-.5)<.01?"C":(v<.5?"L":"R")+Math.round(Math.abs(v-.5)*200)):Math.round(v*100)+"%";};dial.setAttribute("aria-valuemin","0");dial.setAttribute("aria-valuemax","100");update(get());dial.onpointerdown=e=>{e.preventDefault();dial.setPointerCapture(e.pointerId);const y=e.clientY,start=get();dial.onpointermove=p=>update(start+(y-p.clientY)/150);dial.onpointerup=dial.onpointercancel=()=>{dial.onpointermove=null;};};dial.onkeydown=e=>{if(["ArrowUp","ArrowRight","ArrowDown","ArrowLeft"].includes(e.key)){e.preventDefault();update(get()+(["ArrowUp","ArrowRight"].includes(e.key)?.02:-.02));}};if(!isPan)dial.title="Reserved send for Drone Machine integration";label.append(dial,read);routing.append(label);}
+ const lab=document.createElement("button");lab.textContent="FX LAB";lab.disabled=true;lab.title="Reserved for shared Sound Factory FX Lab integration";routing.append(lab);channel.insertBefore(routing,channel.querySelector(".mixer-fader"));
 });
 mixer.dialog.addEventListener("close", backgroundA11y);
 songEditor.dialog.addEventListener("close", backgroundA11y);
