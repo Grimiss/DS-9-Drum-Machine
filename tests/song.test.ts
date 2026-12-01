@@ -46,3 +46,5 @@ test("empty songs and malformed arrangement imports are handled safely", () => {
 });
 
 test("mixed meters inherit pattern settings and override per row",()=>{const s=new SongState();s.data={mode:"SONG",loop:false,patternMeters:["4/4","4/4","3/4","4/4"],entries:[{id:"a",pattern:0,bars:4},{id:"c",pattern:2,bars:3},{id:"b",pattern:1,bars:2,meter:"5/4"}]};assert.equal(s.position(63)?.entry.id,"a");assert.equal(s.position(64)?.entry.id,"c");assert.equal(s.position(88)?.bar,3);assert.equal(s.position(100)?.entry.id,"b");assert.equal(s.position(140),undefined);s.data.loop=true;assert.equal(s.position(140)?.entry.id,"a");});
+
+test("entry and master bar offsets survive mixed meter loop",()=>{const s=new SongState();s.data={mode:"SONG",loop:true,phase:"RESTART",entries:[{id:"a",pattern:0,bars:2,meter:"3/4"},{id:"b",pattern:1,bars:1,meter:"4/4"}]};assert.equal(s.position(23)?.barStart,12);assert.equal(s.position(24)?.entryStart,24);assert.equal(s.position(40)?.entryStart,40);assert.equal(s.position(40)?.globalBar,4);});

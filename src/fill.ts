@@ -1,5 +1,6 @@
 /** Temporary performance overlays. Never writes the saved step arrays. */
 export class FillState {
+  barAt = (tick:number): {start:number;length:number}|undefined => ({start:Math.floor(tick/16)*16,length:16});
   held = false;
   startTick: number | undefined;
   endTick: number | undefined;
@@ -12,8 +13,12 @@ export class FillState {
   }
   queue(nextTick: number) {
     this.held = false;
-    this.startTick = Math.ceil(nextTick / 16) * 16;
-    this.endTick = this.startTick + 16;
+    const current=this.barAt(nextTick);
+    if(!current){this.reset();return;}
+    const start=nextTick===current.start?nextTick:current.start+current.length;
+    const next=this.barAt(start);
+    if(!next){this.reset();return;}
+    this.startTick=start;this.endTick=start+next.length;
   }
   reset() {
     this.held = false;
@@ -26,7 +31,8 @@ export class FillState {
   }
   step(voice: number, base: number, tick: number) {
     if (this.state(tick) !== "active") return base;
-    const p = ((tick % 16) + 16) % 16;
+    const bar=this.barAt(tick);
+    const p=bar?Math.floor((tick-bar.start)*16/bar.length):tick%16;
     if (voice === 1 && (p % 2 === 0 || p >= 12)) return 1;
     if (voice === 4 && [8, 11, 14].includes(p)) return 1;
     if (voice === 4 && [9, 12, 15].includes(p)) return 2;

@@ -18,7 +18,7 @@ export class SongEditor {
     const d = this.dialog;
     d.id = "song-dialog";
     d.setAttribute("aria-labelledby", "song-title");
-    d.innerHTML = `<div class="window-heading"><strong id="song-title">SONG ARRANGEMENT</strong><button id="song-close">CLOSE</button></div><div class="song-tools"><label>PLAYBACK <select id="song-mode"><option value="PATTERN">PATTERN</option><option value="SONG">SONG</option></select></label><label><input id="song-loop" type="checkbox"> LOOP SONG</label><button id="song-add">ADD PATTERN</button><button id="song-play">PLAY</button><button id="song-pause">PAUSE</button><button id="song-stop">STOP</button><button id="song-mixer">MIXER</button></div><p class="window-help">Choose A–D, repeats in master bars and an optional meter override. Stop to edit the arrangement. Independent lane phases continue across song entries and loops. SAVE on the main panel saves patterns and the song together.</p><div id="song-rows"></div><p id="song-now"></p>`;
+    d.innerHTML = `<div class="window-heading"><strong id="song-title">SONG ARRANGEMENT</strong><button id="song-close">CLOSE</button></div><div class="song-tools"><label>PLAYBACK <select id="song-mode"><option value="PATTERN">PATTERN</option><option value="SONG">SONG</option></select></label><label><input id="song-loop" type="checkbox"> LOOP SONG</label><label>LANE PHASE <select id="song-phase"><option>CONTINUE</option><option>RESTART</option></select></label><button id="song-add">ADD PATTERN</button><button id="song-play">PLAY</button><button id="song-pause">PAUSE</button><button id="song-stop">STOP</button><button id="song-mixer">MIXER</button></div><p class="window-help">Choose A–D, repeats in master bars and an optional meter override. Stop to edit the arrangement. CONTINUE preserves lane phase; RESTART resets lanes at each song entry. SAVE on the main panel saves patterns and the song together.</p><div id="song-rows"></div><p id="song-now"></p>`;
     document.body.append(d);
     this.body = d.querySelector("#song-rows")!;
     this.el("song-close").onclick = () => d.close();
@@ -43,6 +43,7 @@ export class SongEditor {
       options.song.data.loop = loop;
       options.changed();
     };
+    this.el("song-phase").onchange=()=>{if(options.playing())return;options.reset();options.song.data.phase=(this.el("song-phase") as HTMLSelectElement).value as "CONTINUE"|"RESTART";options.changed();};
     this.el("song-add").onclick = () => {
       if (options.playing() || options.song.data.entries.length >= 128) return;
       options.reset();
@@ -153,9 +154,10 @@ export class SongEditor {
       this.dialog
         .querySelectorAll<
           HTMLInputElement | HTMLSelectElement | HTMLButtonElement
-        >("#song-rows input,#song-rows select,#song-rows button,#song-add,#song-mode,#song-loop")
+        >("#song-rows input,#song-rows select,#song-rows button,#song-add,#song-mode,#song-loop,#song-phase")
         .forEach((el) => (el.disabled = playing));
     }
+    (this.el("song-phase") as HTMLSelectElement).value=this.options.song.data.phase??"CONTINUE";
     (this.el("song-mode") as HTMLSelectElement).value =
       this.options.song.data.mode;
     (this.el("song-loop") as HTMLInputElement).checked =

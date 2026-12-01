@@ -6,11 +6,13 @@ export type SongData = {
   mode: "PATTERN" | "SONG";
   loop: boolean;
   patternMeters?: Meter[];
+  phase?: "CONTINUE" | "RESTART";
   entries: SongEntry[];
 };
 export const defaultSong = (): SongData => ({
   mode: "PATTERN",
   loop: false,
+  phase: "CONTINUE",
   patternMeters: ["4/4","4/4","4/4","4/4"],
   entries: [{ id: "first", pattern: 0, bars: 1 }],
 });
@@ -25,6 +27,7 @@ export function validateSong(value: unknown): SongData {
   )
     throw Error("Invalid song arrangement");
   if(data.patternMeters!==undefined && (!Array.isArray(data.patternMeters)||data.patternMeters.length!==4||data.patternMeters.some(m=>!meters.includes(m)))) throw Error("Invalid pattern meters");
+  if(data.phase!==undefined && !["CONTINUE","RESTART"].includes(data.phase)) throw Error("Invalid lane phase");
   const ids = new Set<string>();
   for (const e of data.entries) {
     if (
@@ -62,6 +65,9 @@ export class SongState {
       if (local < end)
         return {
           meter: this.entryMeter(entry),
+          entryStart: Math.floor(tick/total)*total+start,
+          barStart: tick-(local-start)%steps,
+          globalBar: Math.floor(tick/total)*this.data.entries.reduce((n,e)=>n+e.bars,0)+this.data.entries.slice(0,index).reduce((n,e)=>n+e.bars,0)+Math.floor((local-start)/steps)+1,
           index,
           entry,
           bar: Math.floor((local - start) / steps) + 1,

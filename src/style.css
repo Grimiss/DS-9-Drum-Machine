@@ -851,3 +851,5 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 .machine header b em { color: #e8dfc7; -webkit-text-fill-color: #e8dfc7; -webkit-text-stroke: 0; text-shadow: none; }
 
 .pattern-meter{display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:11px;color:#eadcc0}.pattern-meter select{font-size:15px;background:#171719;color:#eadcc0}.song-row{grid-template-columns:32px 70px 70px 85px minmax(120px,1fr) repeat(3,minmax(65px,auto)) !important;}
+
+.master-bar-display{display:block;color:#ff6666;background:#171719;font: bold 12px monospace;white-space:nowrap;padding:4px 6px;border-radius:3px}.pattern-meter select{min-height:32px;touch-action:manipulation}.song-tools{flex-wrap:wrap}.song-tools select,.song-row select,.song-row button,.song-row input{min-height:36px;touch-action:manipulation}.song-row{overflow-x:auto}

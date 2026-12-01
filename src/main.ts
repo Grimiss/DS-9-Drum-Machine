@@ -1,5 +1,5 @@
 import { Mixer } from "./mixer";
-import { SongState, validateSong, defaultSong, meters, type Meter } from "./song";
+import { SongState, validateSong, defaultSong, meters, barSteps, type Meter } from "./song";
 import { SongEditor } from "./song-editor";
 import { attachFillButton } from "./fill";
 import { attachKnobDrag } from "./knob-control";
@@ -93,8 +93,14 @@ const song = new SongState();
 const meterSelect=document.createElement("select");meterSelect.id="pattern-meter";meterSelect.title="Saved pattern time signature";meterSelect.setAttribute("aria-label","Pattern time signature");for(const meter of meters)meterSelect.append(new Option(meter,meter));
 const meterLabel=document.createElement("label");meterLabel.className="pattern-meter";meterLabel.append("TIME SIG ",meterSelect);topControls.append(meterLabel);
 meterSelect.onchange=()=>{if(seq.timer){meterSelect.value=song.meter(slot);return;}seq.stop();(song.data.patternMeters??=["4/4","4/4","4/4","4/4"])[slot]=meterSelect.value as Meter;songEditor.refresh();};
-function syncMeter(){meterSelect.value=song.meter(slot);meterSelect.disabled=!!seq.timer;}
+function syncMeter(){meterSelect.value=song.meter(slot);meterSelect.disabled=!!seq.timer;updateBar(Math.max(0,lastVisualTick));}
 
+const barDisplay=document.createElement("output");barDisplay.className="master-bar-display";barDisplay.setAttribute("aria-label","Master bar and beat");meterLabel.append(barDisplay);
+function masterPosition(tick:number){if(song.data.mode==="SONG"){const p=song.position(tick);return p?{start:p.barStart,length:barSteps(p.meter),meter:p.meter,bar:p.globalBar}:undefined;}const meter=song.meter(slot),length=barSteps(meter);return {start:Math.floor(tick/length)*length,length,meter,bar:Math.floor(tick/length)+1};}
+seq.fill.barAt=masterPosition;
+seq.laneTick=tick=>song.data.mode==="SONG"&&song.data.phase==="RESTART"?tick-(song.position(tick)?.entryStart??0):tick;
+function updateBar(tick:number){const p=masterPosition(Math.max(0,tick));if(!p){barDisplay.textContent="END";return;}const beat=Math.floor((Math.max(0,tick)-p.start)/(16/Number(p.meter.split("/")[1])))+1;barDisplay.textContent=`BAR ${String(p.bar).padStart(3,"0")} · BEAT ${beat} · ${p.meter}`;}
+updateBar(0);
 seq.patternAtTick = (tick) =>
   song.data.mode === "PATTERN"
     ? patterns[slot]
@@ -264,6 +270,7 @@ function wheelFromMixer(e: WheelEvent) {
   wheelControl(e);
 }
 function transportUI() {
+  syncMeter();
   const playing = !!seq.timer,
     arranging = song.data.mode === "SONG";
   $("play").classList.toggle("active", playing);
@@ -603,7 +610,7 @@ seq.onEvent = (e) => {
     return;
   }
   if (e.type === "pause" || e.type === "stop" || e.type === "end") {
-    if (e.type !== "pause") lastVisualTick = -1;
+    if (e.type !== "pause") {lastVisualTick = -1;updateBar(0);}
     transportUI();
     document
       .querySelectorAll(".playing")
@@ -618,6 +625,7 @@ seq.onEvent = (e) => {
         if (!seq.timer || e.generation !== seq.generation) return;
         if (e.tick !== undefined && e.tick !== lastVisualTick) {
           lastVisualTick = e.tick;
+          updateBar(e.tick);
           const p =
             song.data.mode === "SONG" ? song.position(e.tick) : undefined;
           if (p && slot !== p.entry.pattern) {
