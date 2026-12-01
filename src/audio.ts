@@ -7,7 +7,7 @@ import { isAudible, type Voice } from "./state";
 export class Engine {
   fx = {compression:.55,reverb:.16,delay:.08};
   pan=Array(9).fill(0) as number[];
-  aux=Array.from({length:9},()=>[0,0]);
+  aux=Array.from({length:9},()=>[0,0,0]);
   setPan(i:number,v:number){this.pan[i]=Math.max(-1,Math.min(1,v));const n=this.channelNodes[i];if(n)n.pan.pan.setTargetAtTime(this.pan[i],this.context!.currentTime,.01);}
   setAux(i:number,k:number,v:number){this.aux[i][k]=Math.max(0,Math.min(1,v));}
   channelFX = Array.from({length:9},()=>({compression:0.25,drive:0,reverb:0,delay:0}));
@@ -25,6 +25,7 @@ export class Engine {
     if(this.master){this.master.threshold.value=-6-this.fx.compression*22;this.master.ratio.value=1+this.fx.compression*7;}
     if(this.fxNodes){this.fxNodes.verb.gain.value=this.fx.reverb;this.fxNodes.echo.gain.value=this.fx.delay;}
   }
+  customSounds: ({kit:KitId;lane:number;variant:number;sample?:AudioBuffer}|undefined)[][]=Array.from({length:9},()=>[undefined,undefined]);
   kit: KitId = "classic";
   context?: AudioContext;
   master?: DynamicsCompressorNode;
@@ -112,6 +113,9 @@ export class Engine {
     context: BaseAudioContext = this.context!,
     output: AudioNode = this.master!,
   ) {
+    const accent=state>=3;state=state>=3?state-2:state;
+    const custom=this.customSounds[i]?.[state-1];
+    if(custom?.sample)v={...v,mode:"sample",sample:custom.sample,start:0,end:1,reverse:false};else if(custom)v={...v,mode:"analog"};
     if (v.level <= 0) return;
     // Normalize the per-hit level into the live channel bus. Offline renders keep
     // the original direct path; event velocity remains relative to the track level.
@@ -126,12 +130,15 @@ export class Engine {
       };
       output = this.trackBuses[i];
     }
-    const lane=i;
+    if(accent)v={...v,level:v.level*1.45};
+    const lane=custom?.lane??i;
+    if(custom)state=custom.variant;
     i=[0,1,5,5,state===2?4:3,2,7,6,8][lane];
     if(lane===3)state=2;else if(lane===2)state=1;
-    const recipe = this.kit === "classic" ? undefined : kits[this.kit];
-    const circuit = v.mode === "analog" && (this.kit === "808" || this.kit === "909") ? this.kit : undefined;
-    const vintage = v.mode==="analog" && ["cr78","606","kr55","sr88"].includes(this.kit) ? this.kit as VintageModel : undefined;
+    const kit=custom?.kit??this.kit;
+    const recipe = kit === "classic" ? undefined : kits[kit];
+    const circuit = v.mode === "analog" && (kit === "808" || kit === "909") ? kit : undefined;
+    const vintage = v.mode==="analog" && ["cr78","606","kr55","sr88"].includes(kit) ? kit as VintageModel : undefined;
     const c = context,
       g = c.createGain(),
       dur =
