@@ -865,3 +865,6 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 
 /* Red enamel performance pad deck */
 .trigger-bank{background:linear-gradient(145deg,#a52b2b,#791b20);border-color:#b84a45;box-shadow:inset 0 2px 3px #ffffff20,inset 0 -3px 5px #37090c88}.pad-brand{color:#f1e4ce}.pad-brand span{background:repeating-linear-gradient(to bottom,#e8dfc7 0 6px,transparent 6px 12px)}
+
+/* Cream enamel pad deck with red screen-printed detailing */
+.trigger-bank{background:linear-gradient(145deg,#eee2c9,#d4c4a8);border-color:#b9a98e;box-shadow:inset 0 2px 3px #ffffff66,inset 0 -3px 5px #77664b44}.pad-brand{color:#282523}.pad-brand span{background:repeating-linear-gradient(to bottom,#c82e2e 0 6px,transparent 6px 12px)}
