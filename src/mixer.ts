@@ -24,7 +24,7 @@ export class Mixer {
     d.id = "mixer-dialog";
     d.setAttribute("aria-labelledby", "mixer-title");
     d.innerHTML =
-      '<div class="window-heading"><strong id="mixer-title">DSM · MIXER</strong><button id="mixer-close">CLOSE</button></div><div class="mixer-scroll"><div id="mixer-channels"></div></div><p class="window-help">Mixer and main-lane controls share the same sound settings. Mute overrides solo; multiple solos can be active. AUX 1/2 are reserved for host routing; FX LAB requires integration. SAMPLE opens the file editor.</p>';
+      '<div class="window-heading"><strong id="mixer-title">DSM9 · MIXER</strong><button id="mixer-close">CLOSE</button></div><div class="mixer-scroll"><div id="mixer-channels"></div></div><p class="window-help">Mixer and main-lane controls share the same sound settings. Mute overrides solo; multiple solos can be active. AUX 1/2 are reserved for host routing; FX LAB requires integration. SAMPLE opens the file editor.</p>';
     document.body.append(d);
     d.querySelector<HTMLElement>("#mixer-close")!.onclick = () => d.close();
     const channels = d.querySelector("#mixer-channels")!;
