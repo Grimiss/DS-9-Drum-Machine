@@ -91,7 +91,12 @@ numbers.insertBefore(
 );
 const song = new SongState();
 const meterSelect=document.createElement("select");meterSelect.id="pattern-meter";meterSelect.title="Saved pattern time signature";meterSelect.setAttribute("aria-label","Pattern time signature");for(const meter of meters)meterSelect.append(new Option(meter,meter));
-const meterLabel=document.createElement("label");meterLabel.className="pattern-meter";meterLabel.append("TIME SIG ",meterSelect);topControls.insertBefore(meterLabel,$("fill"));audioReset.style.cssText="";modeGroup.append(audioReset);
+const meterLabel=document.createElement("label");meterLabel.className="pattern-meter";meterLabel.append("TIME SIG ",meterSelect);topControls.insertBefore(meterLabel,$("fill"));
+const lowerStrip=root.querySelector("footer")!;
+const oldPattern=topControls.querySelector<HTMLElement>(".pattern")!;oldPattern.hidden=true;oldPattern.style.display="none";
+lowerStrip.insertBefore(topControls.querySelector(".tempo")!,lowerStrip.querySelector(".swing"));
+const fillControl=$("fill");topControls.insertBefore($("length"),fillControl);lowerStrip.insertBefore(fillControl,lowerStrip.querySelector(".link"));
+audioReset.style.cssText="";modeGroup.append(audioReset);
 let accentMode=false;const accentButton=document.createElement("button");accentButton.id="accent-mode";accentButton.textContent="ACCENT";accentButton.setAttribute("aria-pressed","false");accentButton.onclick=()=>{accentMode=!accentMode;accentButton.setAttribute("aria-pressed",String(accentMode));};modeGroup.append(accentButton);
 const builderButton=document.createElement("button");builderButton.textContent="KIT BUILDER";modeGroup.append(builderButton);
 const builder=document.createElement("dialog");builder.id="kit-builder";builder.innerHTML=`<div class="window-heading"><strong>DSM9 · KIT BUILDER</strong><button id="kit-builder-close">CLOSE</button></div><p>Assign any factory voice or import an audio file for each sound slot. Shift-click a trigger pad to audition B.</p><div id="kit-builder-rows"></div>`;document.body.append(builder);builder.querySelector<HTMLButtonElement>("#kit-builder-close")!.onclick=()=>builder.close();
