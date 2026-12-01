@@ -1,4 +1,4 @@
-import { SongState } from "./song";
+import { SongState, meters, type Meter } from "./song";
 type Options = {
   song: SongState;
   playing: () => boolean;
@@ -18,7 +18,7 @@ export class SongEditor {
     const d = this.dialog;
     d.id = "song-dialog";
     d.setAttribute("aria-labelledby", "song-title");
-    d.innerHTML = `<div class="window-heading"><strong id="song-title">SONG ARRANGEMENT</strong><button id="song-close">CLOSE</button></div><div class="song-tools"><label>PLAYBACK <select id="song-mode"><option value="PATTERN">PATTERN</option><option value="SONG">SONG</option></select></label><label><input id="song-loop" type="checkbox"> LOOP SONG</label><button id="song-add">ADD PATTERN</button><button id="song-play">PLAY</button><button id="song-pause">PAUSE</button><button id="song-stop">STOP</button><button id="song-mixer">MIXER</button></div><p class="window-help">Choose A–D and the number of bars for each row. Stop to edit the arrangement. Independent lane phases continue across song entries and loops. SAVE on the main panel saves patterns and the song together.</p><div id="song-rows"></div><p id="song-now"></p>`;
+    d.innerHTML = `<div class="window-heading"><strong id="song-title">SONG ARRANGEMENT</strong><button id="song-close">CLOSE</button></div><div class="song-tools"><label>PLAYBACK <select id="song-mode"><option value="PATTERN">PATTERN</option><option value="SONG">SONG</option></select></label><label><input id="song-loop" type="checkbox"> LOOP SONG</label><button id="song-add">ADD PATTERN</button><button id="song-play">PLAY</button><button id="song-pause">PAUSE</button><button id="song-stop">STOP</button><button id="song-mixer">MIXER</button></div><p class="window-help">Choose A–D, repeats in master bars and an optional meter override. Stop to edit the arrangement. Independent lane phases continue across song entries and loops. SAVE on the main panel saves patterns and the song together.</p><div id="song-rows"></div><p id="song-now"></p>`;
     document.body.append(d);
     this.body = d.querySelector("#song-rows")!;
     this.el("song-close").onclick = () => d.close();
@@ -82,6 +82,7 @@ export class SongEditor {
         this.options.reset();
         entry.pattern = Number(pattern.value);
         this.options.changed();
+        this.refresh();
       };
       const bars = document.createElement("input");
       bars.type = "number";
@@ -106,13 +107,19 @@ export class SongEditor {
         this.options.changed();
       };
       const label = document.createElement("span");
-      label.textContent = "BARS";
+      label.textContent = "REPEATS";
+      const meter=document.createElement("select");
+      meter.setAttribute("aria-label",`Song row ${index+1} time signature`);
+      meter.append(new Option("PATTERN ("+song.meter(entry.pattern)+")",""));
+      for(const value of meters)meter.append(new Option(value,value));
+      meter.value=entry.meter??"";
+      meter.onchange=()=>{if(this.options.playing())return;this.options.reset();entry.meter=(meter.value||undefined) as Meter|undefined;this.options.changed();};
       const buttons = [
         ["UP", -1],
         ["DOWN", 1],
         ["REMOVE", 0],
       ] as const;
-      row.append(number, pattern, bars, label);
+      row.append(number, pattern, bars, label, meter);
       for (const [text, direction] of buttons) {
         const button = document.createElement("button");
         button.textContent = text;
@@ -174,7 +181,7 @@ export class SongEditor {
         : !this.options.song.data.entries.length
           ? "Add a song row before playing"
           : playing && current
-            ? `SONG · row ${current.index + 1}/${this.options.song.data.entries.length} · ${"ABCD"[current.entry.pattern]} · bar ${current.bar}/${current.entry.bars}`
+            ? `SONG · row ${current.index + 1}/${this.options.song.data.entries.length} · ${"ABCD"[current.entry.pattern]} · ${current.meter} · bar ${current.bar}/${current.entry.bars}`
             : "Song ready · Play starts at the current transport position; Stop rewinds";
   }
 }

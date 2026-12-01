@@ -1,12 +1,17 @@
-export type SongEntry = { id: string; pattern: number; bars: number };
+export const meters = ["2/4","3/4","4/4","5/4","6/8","7/8","9/8","12/8"] as const;
+export type Meter = typeof meters[number];
+export const barSteps = (meter: Meter) => {const [n,d]=meter.split("/").map(Number);return n*16/d;};
+export type SongEntry = { id: string; pattern: number; bars: number; meter?: Meter };
 export type SongData = {
   mode: "PATTERN" | "SONG";
   loop: boolean;
+  patternMeters?: Meter[];
   entries: SongEntry[];
 };
 export const defaultSong = (): SongData => ({
   mode: "PATTERN",
   loop: false,
+  patternMeters: ["4/4","4/4","4/4","4/4"],
   entries: [{ id: "first", pattern: 0, bars: 1 }],
 });
 export function validateSong(value: unknown): SongData {
@@ -19,6 +24,7 @@ export function validateSong(value: unknown): SongData {
     data.entries.length > 128
   )
     throw Error("Invalid song arrangement");
+  if(data.patternMeters!==undefined && (!Array.isArray(data.patternMeters)||data.patternMeters.length!==4||data.patternMeters.some(m=>!meters.includes(m)))) throw Error("Invalid pattern meters");
   const ids = new Set<string>();
   for (const e of data.entries) {
     if (
@@ -30,6 +36,7 @@ export function validateSong(value: unknown): SongData {
       !Number.isInteger(e.pattern) ||
       e.pattern < 0 ||
       e.pattern > 3 ||
+      (e.meter!==undefined && !meters.includes(e.meter)) ||
       !Number.isInteger(e.bars) ||
       e.bars < 1 ||
       e.bars > 64
@@ -41,19 +48,23 @@ export function validateSong(value: unknown): SongData {
 }
 export class SongState {
   data: SongData = defaultSong();
+  meter(pattern:number): Meter {return this.data.patternMeters?.[pattern] ?? "4/4";}
+  entryMeter(entry:SongEntry): Meter {return entry.meter ?? this.meter(entry.pattern);}
   position(tick: number) {
-    const total = this.data.entries.reduce((sum, e) => sum + e.bars * 16, 0);
+    const total = this.data.entries.reduce((sum, e) => sum + e.bars * barSteps(this.entryMeter(e)), 0);
     if (!total || tick < 0 || (!this.data.loop && tick >= total)) return;
     const local = ((tick % total) + total) % total;
     let start = 0;
     for (let index = 0; index < this.data.entries.length; index++) {
       const entry = this.data.entries[index],
-        end = start + entry.bars * 16;
+        steps = barSteps(this.entryMeter(entry)),
+        end = start + entry.bars * steps;
       if (local < end)
         return {
+          meter: this.entryMeter(entry),
           index,
           entry,
-          bar: Math.floor((local - start) / 16) + 1,
+          bar: Math.floor((local - start) / steps) + 1,
           iteration: Math.floor(tick / total),
         };
       start = end;

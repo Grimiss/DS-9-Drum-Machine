@@ -1,5 +1,5 @@
 import { Mixer } from "./mixer";
-import { SongState, validateSong, defaultSong } from "./song";
+import { SongState, validateSong, defaultSong, meters, type Meter } from "./song";
 import { SongEditor } from "./song-editor";
 import { attachFillButton } from "./fill";
 import { attachKnobDrag } from "./knob-control";
@@ -90,6 +90,11 @@ numbers.insertBefore(
   numbers.querySelector(".lane-parameter-head"),
 );
 const song = new SongState();
+const meterSelect=document.createElement("select");meterSelect.id="pattern-meter";meterSelect.title="Saved pattern time signature";meterSelect.setAttribute("aria-label","Pattern time signature");for(const meter of meters)meterSelect.append(new Option(meter,meter));
+const meterLabel=document.createElement("label");meterLabel.className="pattern-meter";meterLabel.append("TIME SIG ",meterSelect);topControls.append(meterLabel);
+meterSelect.onchange=()=>{if(seq.timer){meterSelect.value=song.meter(slot);return;}seq.stop();(song.data.patternMeters??=["4/4","4/4","4/4","4/4"])[slot]=meterSelect.value as Meter;songEditor.refresh();};
+function syncMeter(){meterSelect.value=song.meter(slot);meterSelect.disabled=!!seq.timer;}
+
 seq.patternAtTick = (tick) =>
   song.data.mode === "PATTERN"
     ? patterns[slot]
@@ -314,6 +319,7 @@ function renderPatternGrid() {
     );
 }
 function render() {
+  syncMeter();
   $("lanes").innerHTML = patterns[slot]
     .map(
       (l, i) =>
