@@ -111,6 +111,7 @@ requestAnimationFrame(abbreviatePadNames);
 window.addEventListener("resize",abbreviatePadNames);
 const kitBuilder=new KitBuilder(builder,engine,voices,names,()=>{refreshPadNames();root.querySelectorAll<HTMLElement>(".pad-name").forEach(l=>delete l.dataset.fullName);abbreviatePadNames();render();controls();},padSampleNames);
 builderButton.onclick=()=>kitBuilder.open();
+window.setTimeout(()=>void kitBuilder.restoreDefault().catch(console.warn),0);
 meterSelect.onchange=()=>{if(seq.timer){meterSelect.value=song.meter(slot);return;}seq.stop();(song.data.patternMeters??=["4/4","4/4","4/4","4/4"])[slot]=meterSelect.value as Meter;songEditor.refresh();};
 function syncMeter(){meterSelect.value=song.meter(slot);meterSelect.disabled=!!seq.timer;updateBar(Math.max(0,lastVisualTick));}
 
