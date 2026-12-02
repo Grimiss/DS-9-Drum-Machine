@@ -26,6 +26,8 @@ export class Engine {
     if(this.fxNodes){this.fxNodes.verb.gain.value=this.fx.reverb;this.fxNodes.echo.gain.value=this.fx.delay;}
   }
   customSounds: ({kit:KitId;lane:number;variant:number;sample?:AudioBuffer}|undefined)[][]=Array.from({length:9},()=>[undefined,undefined]);
+  choke = Array.from({length:9},(_,i)=>Array.from({length:2},()=>({group:i===2||i===3?1:0,self:false})));
+  private sounding=new Set<{gain:GainNode;lane:number;slot:number;group:number}>();
   kit: KitId = "classic";
   context?: AudioContext;
   master?: DynamicsCompressorNode;
@@ -67,7 +69,7 @@ export class Engine {
       g.gain.cancelScheduledValues(t);
       g.gain.setValueAtTime(0, t);
     }
-    this.active.clear();
+    this.active.clear();this.sounding.clear();
   }
   async resetAudio() {
     this.silence();
@@ -114,7 +116,8 @@ export class Engine {
     output: AudioNode = this.master!,
   ) {
     const accent=state>=3;state=state>=3?state-2:state;
-    const custom=this.customSounds[i]?.[state-1];
+    const physical=i,slot=state-1;
+    const custom=this.customSounds[i]?.[slot];
     if(custom?.sample)v={...v,mode:"sample",sample:custom.sample,start:0,end:1,reverse:false};else if(custom)v={...v,mode:"analog"};
     if (v.level <= 0) return;
     // Normalize the per-hit level into the live channel bus. Offline renders keep
@@ -156,23 +159,18 @@ export class Engine {
         (0.3 + v.decay * 2),
       pitch = 2 ** ((v.tune - 0.5) * 2);
     g.gain.setValueAtTime(Math.max(0.001, v.level * (circuit || vintage ? 0.65 : 0.18)), time);
-    if (circuit || vintage) { /* voice owns its envelope */ }
+    if (v.mode==="sample" || circuit || vintage) { /* voice owns its envelope */ }
     else if (i === 8 && v.mode === "analog") g.gain.setValueAtTime(0, time + dur);
     else g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
-    g.connect(output);
+    const gate=c.createGain();g.connect(gate).connect(output);
+    if(context===this.context){const config=this.choke[physical][slot];for(const old of this.sounding){if((config.group>0&&old.group===config.group)||(config.self&&old.lane===physical&&old.slot===slot)){old.gain.gain.cancelScheduledValues(time);old.gain.gain.setTargetAtTime(0,time,.0013);this.sounding.delete(old);}}const entry={gain:gate,lane:physical,slot,group:config.group};this.sounding.add(entry);setTimeout(()=>this.sounding.delete(entry),Math.max(0,time-c.currentTime+25)*1000);}
+
     if (context === this.context) {
       this.active.add(g);
       setTimeout(
         () => this.active.delete(g),
-        (time - c.currentTime + (circuit ? 13 : dur + 1)) * 1000,
+        (time - c.currentTime + (v.mode==="sample"?25:circuit ? 13 : dur + 1)) * 1000,
       );
-    }
-    if (i === 5) {
-      if (this.hat && context === this.context) {
-        this.hat.gain.cancelScheduledValues(time);
-        this.hat.gain.setTargetAtTime(0.0001, time, 0.004);
-      }
-      if (context === this.context) this.hat = g;
     }
     if (v.mode === "sample") {
       if (!v.sample) return;

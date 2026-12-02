@@ -1,3 +1,4 @@
+import { KitBuilder } from "./kit-builder";
 import { Mixer } from "./mixer";
 import { SongState, validateSong, defaultSong, meters, barSteps, type Meter } from "./song";
 import { SongEditor } from "./song-editor";
@@ -108,7 +109,8 @@ function abbreviatePadNames(){root.querySelectorAll<HTMLElement>(".pad-name").fo
 builder.addEventListener("close",()=>{refreshPadNames();root.querySelectorAll<HTMLElement>(".pad-name").forEach(l=>delete l.dataset.fullName);abbreviatePadNames();});
 requestAnimationFrame(abbreviatePadNames);
 window.addEventListener("resize",abbreviatePadNames);
-builderButton.onclick=()=>{const rows=builder.querySelector("#kit-builder-rows")!;rows.replaceChildren();names.forEach((name,lane)=>{const row=document.createElement("section");row.className="kit-builder-row";const title=document.createElement("strong");title.textContent=name;row.append(title);for(let slot=0;slot<2;slot++){const group=document.createElement("div");const select=document.createElement("select");select.setAttribute("aria-label",name+" sound "+(slot?"B":"A"));select.append(new Option("DEFAULT "+(slot?"B":"A"),""));for(const kit of ["classic",...Object.keys(kits)] as KitId[])names.forEach((n,j)=>select.append(new Option(kit.toUpperCase()+" · "+n,kit+":"+j)));const current=engine.customSounds[lane][slot];if(current?.sample)select.append(new Option("IMPORTED SAMPLE","sample"));select.value=current?.sample?"sample":current?current.kit+":"+current.lane:"";select.onchange=()=>{if(select.value==="sample")return;const [kit,n]=select.value.split(":");engine.customSounds[lane][slot]=kit?{kit:kit as KitId,lane:Number(n),variant:1}:undefined;};const file=document.createElement("input");file.type="file";file.accept="audio/*";file.hidden=true;file.onchange=async()=>{if(!file.files?.[0])return;try{await engine.unlock();const sample=await engine.context!.decodeAudioData(await file.files[0].arrayBuffer());engine.customSounds[lane][slot]={kit:"classic",lane,variant:1,sample};padSampleNames.set(lane+":"+slot,file.files[0].name.replace(/\.[^.]+$/,""));select.append(new Option(file.files[0].name,"sample"));select.value="sample";}catch(e){alert(String(e));}};const load=document.createElement("button");load.textContent="IMPORT";load.onclick=()=>file.click();const preview=document.createElement("button");preview.textContent="▶";preview.onclick=async()=>{await engine.unlock();engine.trigger(lane,slot+1,engine.context!.currentTime,voices[lane]);};group.append(select,load,preview,file);row.append(group);}rows.append(row);});builder.showModal();};
+const kitBuilder=new KitBuilder(builder,engine,voices,names,()=>{refreshPadNames();root.querySelectorAll<HTMLElement>(".pad-name").forEach(l=>delete l.dataset.fullName);abbreviatePadNames();},padSampleNames);
+builderButton.onclick=()=>kitBuilder.open();
 meterSelect.onchange=()=>{if(seq.timer){meterSelect.value=song.meter(slot);return;}seq.stop();(song.data.patternMeters??=["4/4","4/4","4/4","4/4"])[slot]=meterSelect.value as Meter;songEditor.refresh();};
 function syncMeter(){meterSelect.value=song.meter(slot);meterSelect.disabled=!!seq.timer;updateBar(Math.max(0,lastVisualTick));}
 
@@ -309,6 +311,7 @@ function transportUI() {
 let preMemoryMute: boolean[] | undefined;
 $("kit").addEventListener("change", () => {
   engine.silence();
+  kitBuilder.factoryReset();
   engine.kit = ($("kit") as HTMLSelectElement).value as KitId;
   if(engine.kit==="sr88"){preMemoryMute??=muted.slice();muted.forEach((_,i)=>muted[i]=![0,1,2,8].includes(i));}else if(preMemoryMute){muted.splice(0,muted.length,...preMemoryMute);preMemoryMute=undefined;}
   engine.setAudibility(muted,solo);render();
