@@ -334,7 +334,6 @@ function renderPatternGrid() {
 }
 function render() {
   const indicator=document.getElementById("clear-indicator");if(indicator)indicator.textContent=String(selected+1).padStart(2,"0");
-  syncMeter();
   $("lanes").innerHTML = patterns[slot]
     .map(
       (l, i) =>
