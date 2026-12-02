@@ -964,3 +964,34 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 #mixer-dialog .mx-effects{height:76px;min-height:0}
 #mixer-dialog .mx-master{box-sizing:border-box;height:76px;min-height:0;margin:0;padding:8px 16px}
 #mixer-dialog .mx-master .mx-knob{--ks:54px}
+
+/* Final console alignment and floating, non-modal mixer. */
+#mixer-dialog{position:fixed!important;inset:auto;margin:0!important;z-index:1000;user-select:none;-webkit-user-select:none}
+#mixer-dialog::backdrop{background:transparent}
+#mixer-dialog .mx-header{cursor:move;touch-action:none;align-items:center;gap:12px;border:0;box-shadow:inset 0 -2px 2px #050505,0 1px 0 #ffffff12}
+#mixer-dialog .mx-header strong{line-height:1;display:block}
+#mixer-dialog .mx-header .mx-stripes{display:flex;flex-direction:column;justify-content:center;gap:4px;width:72px;height:40px;transform:skewX(-19deg);background:none;filter:none;margin:0}
+#mixer-dialog .mx-stripes em{display:block;width:100%;height:8px;border-radius:5px;background:#f32c25;box-shadow:inset 0 1px 1px #ff8b6340}
+#mixer-dialog .mx-header span{line-height:1;align-self:center}
+#mixer-dialog .mx-channel>strong{font-size:19px;font-weight:900;line-height:20px}
+#mixer-dialog .mx-channel{border:1px solid #25231f;box-shadow:inset 1px 1px 2px #000,inset -1px -1px 1px #4c4539,0 1px 1px #000;grid-template-rows:20px 13px 44px 30px 73px 63px minmax(0,1fr) 76px!important}
+#mixer-dialog .mx-master{border:1px solid #25231f;box-shadow:inset 1px 1px 2px #000,inset -1px -1px 1px #4c4539,0 1px 1px #000}
+#mixer-dialog .mx-channel.single:not(.wide) .mx-sound{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:0;overflow:visible}
+#mixer-dialog .mx-channel.single:not(.wide) .mx-shape{width:100%;justify-items:center;overflow:visible}
+#mixer-dialog .mx-channel.single:not(.wide) .mx-shape .mx-dial{width:100%;align-items:center}
+#mixer-dialog .mx-channel.single:not(.wide) .mx-shape .mx-knob{--ks:32px}
+#mixer-dialog .mx-channel.wide .mx-pan{display:grid;grid-template-columns:1fr 1fr;gap:4px;align-items:center}
+#mixer-dialog .mx-channel.wide .mx-pan>.mx-dial{display:grid;grid-template-columns:30px 40px;grid-template-rows:40px 20px;justify-content:center;align-items:center;gap:3px}
+#mixer-dialog .mx-channel.wide .mx-pan>.mx-dial>span{grid-column:1;grid-row:1;text-align:right}
+#mixer-dialog .mx-channel.wide .mx-pan>.mx-dial>.mx-knob{grid-column:2;grid-row:1}
+#mixer-dialog .mx-channel.wide .mx-pan>.mx-dial>output{grid-column:2;grid-row:2}
+#mixer-dialog .mx-channel.wide .mx-mirror{display:grid;grid-template-rows:40px 20px;align-items:center;justify-items:center;gap:3px}
+#mixer-dialog .mx-channel.wide .mx-pan output{box-sizing:border-box;width:40px;height:20px;min-width:40px;padding:1px 2px;font-size:14px;line-height:16px}
+#mixer-dialog .mx-channel.wide .mx-mirror button{align-self:center}
+#mixer-dialog .mx-channel.dual .mx-sound{grid-template-rows:minmax(0,1fr) 110px!important;overflow:visible}
+#mixer-dialog .mx-channel.dual .mx-shape{grid-template-rows:repeat(2,minmax(0,1fr));gap:4px 2px;overflow:visible}
+#mixer-dialog .mx-channel.dual .mx-shape .mx-knob{--ks:29px}
+#mixer-dialog .mx-channel.dual .mx-shape .mx-dial{font-size:11px;gap:3px}
+#mixer-dialog .mx-master>strong{font-size:20px;font-weight:900}
+#mixer-dialog .mx-master .mx-dial{gap:16px}
+#mixer-dialog .mx-master .mx-dial>span{margin-right:4px}

@@ -139,7 +139,7 @@ document.body.append(sampleDialog);
 click("sample-close", () => sampleDialog.close());
 function backgroundA11y() {
   const hidden =
-    sampleDialog.open || mixer.dialog.open || songEditor.dialog.open;
+    sampleDialog.open || songEditor.dialog.open;
   const status = $("track-status");
   if (hidden) status.setAttribute("aria-hidden", "true");
   else status.removeAttribute("aria-hidden");
@@ -299,7 +299,7 @@ $("kit").addEventListener("change", () => {
   voices.forEach((v) => {
     v.mode = "analog";
     v.tune = 0.5;
-    v.decay = 0.4;
+    v.decay = 0.5;
     v.tone = 0.5;
   });
   render();

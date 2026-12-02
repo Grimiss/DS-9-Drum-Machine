@@ -49,7 +49,7 @@ export const interval = (tick: number, bpm: number, swing: number) =>
 export const voices: Voice[] = names.map(() => ({
   level: 0.7,
   tune: 0.5,
-  decay: 0.4,
+  decay: 0.5,
   tone: 0.5,
   mode: "analog",
   start: 0,

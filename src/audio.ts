@@ -10,8 +10,8 @@ export class Engine {
   aux=Array.from({length:9},()=>[0,0,0]);
   setPan(i:number,v:number){this.pan[i]=Math.max(-1,Math.min(1,v));const n=this.channelNodes[i];if(n)n.pan.pan.setTargetAtTime(0,this.context!.currentTime,.01);this.soundNodes[i]?.forEach((s,j)=>s.pan.pan.setTargetAtTime(this.pan[i]*(j===1&&this.mirror[i]?-1:1),this.context!.currentTime,.01));}
   setAux(i:number,k:number,v:number){this.aux[i][k]=Math.max(0,Math.min(1,v));}
-  channelFX = Array.from({length:9},()=>({compression:0.25,drive:0,reverb:0,delay:0}));
-  channelFXEnabled = Array.from({length:9},()=>({compression:true,drive:true,reverb:true,delay:true}));
+  channelFX = Array.from({length:9},()=>({compression:.5,drive:0,reverb:.5,delay:.5}));
+  channelFXEnabled = Array.from({length:9},()=>({compression:false,drive:false,reverb:false,delay:false}));
   setChannelFXEnabled(i:number,key:"compression"|"drive"|"reverb"|"delay",enabled:boolean){
     this.channelFXEnabled[i][key]=enabled;
     this.setChannelFX(i,key,this.channelFX[i][key]);
