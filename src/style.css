@@ -1251,3 +1251,19 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 .machine footer .master-bar-display{font-size:15px;white-space:nowrap;height:40px;display:grid;place-items:center;padding:0 5px}
 .machine footer>.files{justify-self:end;grid-template-columns:76px 76px}
 .machine footer>#reset{justify-self:end}
+
+/* Compact final control strip */
+.machine footer>#length{display:none!important}
+.machine .mode-group #mixer-open{margin-left:0}
+.machine footer{grid-template-columns:208px 208px 92px 65px 76px 110px 70px 70px 210px 1fr 76px 162px;gap:12px}
+.machine footer>#fill{grid-column:7}
+.machine footer>#accent-mode{grid-column:8}
+.machine footer>.master-bar-display{grid-column:9}
+.machine footer>#reset{grid-column:11;justify-self:stretch;width:76px}
+.machine footer>.files{grid-column:12;justify-self:end}
+.machine footer>#slots:before,.machine footer .tempo label,.machine footer>.swing>label{top:-17px!important;line-height:14px}
+.machine footer>.pattern-meter{position:relative;font-size:0;gap:0;justify-content:center}
+.machine footer>.pattern-meter:before{content:"TIME SIG";position:absolute;top:-17px;left:0;right:0;text-align:center;font:700 12px/14px Arial,sans-serif}
+.machine footer>.transport,.machine footer>#slots,.machine footer>#tempo-knob,.machine footer>.swing{border-right:0}
+.machine footer>.transport:before,.machine footer>#slots:after,.machine footer>#tempo-knob:after,.machine footer>.swing:after{content:"";position:absolute;right:-6px;top:-7px;bottom:-7px;width:1px;background:#b9b09b55;pointer-events:none}
+.machine .lane [data-length]{cursor:ns-resize}

@@ -588,6 +588,15 @@ root.addEventListener("click", async (e) => {
     render();
   }
 });
+$("lanes").addEventListener("wheel", (e) => {
+ const button=(e.target as HTMLElement).closest<HTMLElement>("[data-length]");
+ if(!button || !e.deltaY)return;
+ e.preventDefault();
+ const lane=patterns[slot][Number(button.dataset.length)];
+ const max=Math.min(16,barSteps(song.meter(slot)));
+ lane.length=Math.max(1,Math.min(max,lane.length+(e.deltaY<0?1:-1)));
+ render();
+},{passive:false});
 $("lanes").addEventListener("contextmenu", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("[data-length]");
   if (b) {
