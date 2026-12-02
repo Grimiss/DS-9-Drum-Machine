@@ -877,3 +877,5 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 
 /* Remove redundant main-faceplate sample column; keep editor available internally */
 .lane,.numbers{grid-template-columns:72px 178px minmax(0,1fr) 285px 58px;gap:8px}.lane .track-sample,.numbers .sample-column-heading{display:none!important}.trigger-pad{flex-direction:row;justify-content:flex-start;align-items:center;gap:7px;padding:8px}.pad-number{align-self:center;margin:0;padding-right:7px;font-size:19px;flex-shrink:0}.pad-name{font-size:11px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;flex:1;text-align:center}.pad-variants{display:none}
+
+.trigger-pad{align-items:flex-start;justify-content:flex-start;padding:12px 8px;gap:6px}.pad-number{align-self:flex-start;line-height:20px;margin:0}.pad-name{align-self:flex-start;line-height:20px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left;overflow-wrap:normal}
