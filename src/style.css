@@ -1303,3 +1303,28 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 .machine footer>.master-bar-display{grid-column:10;grid-row:1;height:44px;white-space:normal;text-align:center;font-size:12px;line-height:15px;overflow:hidden}
 .machine footer>#reset{grid-column:11;grid-row:1}
 .machine footer>.files{grid-column:12;grid-row:1}
+
+/* Compact song editor controls and arrangement tiles. */
+#song-dialog .se-shell{grid-template-rows:66px 72px minmax(0,1fr) 70px;gap:12px}
+#song-dialog .se-header strong{font-size:42px}
+#song-dialog .se-header b{font-size:30px}
+#song-dialog .se-header span{font-size:17px}
+#song-dialog .se-header i{width:65px;height:26px}
+#song-dialog .se-header,#song-dialog .se-build,#song-dialog .se-bottom{padding:8px 16px;gap:14px}
+#song-dialog button{font-size:17px;padding:8px 16px;height:48px}
+#song-dialog .se-build b{width:170px;font-size:17px}
+#song-dialog .se-build [data-build]{flex:0 1 125px;font-size:27px}
+#song-dialog #song-undo{margin-left:auto}
+#song-dialog .se-bottom button{flex:0 1 155px}
+#song-dialog .se-bottom #song-play,#song-dialog .se-bottom #song-pause{flex-basis:75px}
+#song-dialog .se-bottom #song-save{margin-left:auto}
+#song-dialog .se-screen{padding:16px;grid-template-rows:minmax(0,1fr) 42px;gap:10px}
+#song-dialog #song-rows{grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:76px;gap:10px;padding:5px}
+#song-dialog .se-block{grid-template-columns:minmax(0,1fr) 14px 36px;grid-template-rows:1fr 19px;padding:5px 8px 5px 17px;border-radius:7px}
+#song-dialog .se-block:before{left:6px;top:9px;bottom:9px;width:3px}
+#song-dialog .se-block strong{font-size:27px}
+#song-dialog .se-block span{font-size:15px}
+#song-dialog .se-block input{width:36px;min-width:0;padding:0;font:700 23px Arial}
+#song-dialog .se-block small{font:400 13px Consolas,monospace;color:#c75b50}
+#song-dialog .se-block em{font-size:9px;right:4px;bottom:3px}
+#song-dialog #song-now{font-size:20px;padding:7px 14px}
