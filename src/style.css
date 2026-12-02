@@ -1051,3 +1051,8 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 #kit-builder #kb-pads section.kb-trigger-pad{display:flex;flex-direction:column;align-items:stretch;gap:0}
 #kit-builder .kb-pad-strips{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding-bottom:2px}
 #kit-builder #kb-pads section.kb-trigger-pad .kb-pad-strips button{border-radius:8px;flex:none;min-height:32px;height:32px;padding:4px 10px}
+
+#kit-builder .kb-list>div{grid-template-columns:1fr .75fr 1.45fr 72px 38px;gap:6px}
+#kit-builder .kb-list .kb-library-choke{min-height:26px;width:100%;padding:2px 4px;background:#210b09;color:#ff594a;border:1px solid #50231e;font:14px Consolas,monospace;cursor:pointer;color-scheme:dark}
+#kit-builder .kb-pad-choke{position:absolute;top:17px;right:10px;font:700 11px Arial,sans-serif;color:#e9d4af;white-space:nowrap}
+#kit-builder .kb-leds{gap:9px;left:53px}
