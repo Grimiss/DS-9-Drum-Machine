@@ -5,8 +5,8 @@ import { kits, type KitId } from "./kits";
 import { synthesizeKit } from "./synthesis";
 import { isAudible, slotCount, voices, type Voice } from "./state";
 export class Engine {
-  fx = {compression:.55,reverb:.16,delay:.08};
-  fxEnabled={compression:true,reverb:true,delay:true};
+  fx = {compression:.5,reverb:.5,delay:.5};
+  fxEnabled={compression:false,reverb:false,delay:false};
   setFXEnabled(key:keyof Engine["fx"],enabled:boolean){this.fxEnabled[key]=enabled;this.setFX(key,this.fx[key]);}
   pan=Array(9).fill(0) as number[];
   aux=Array.from({length:9},()=>[0,0,0]);
@@ -32,7 +32,7 @@ export class Engine {
   assigned=Array.from({length:9},(_,i)=>[true,slotCount(i)===2]);
   setAssigned(i:number,j:number,on:boolean){this.assigned[i][j]=on;if(!this.assigned[i].every(Boolean))this.setMirror(i,false);}
   secondary=voices.map(v=>({...v}));
-  masterLevel=.45;
+  masterLevel=.5;
   private outputGain?:GainNode;
   private soundNodes:{input:GainNode;pan:StereoPannerNode;drive:WaveShaperNode}[][]=[];
   setMasterLevel(v:number){this.masterLevel=v;if(this.outputGain)this.outputGain.gain.setTargetAtTime(v,this.context!.currentTime,.01);}
