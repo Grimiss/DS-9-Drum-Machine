@@ -1047,3 +1047,7 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 #kit-builder #kb-kit-menu button{display:block;width:100%;text-align:left;background:none;box-shadow:none;border:0;border-radius:3px;color:#dc493e;font:14px Consolas,monospace;min-height:30px;padding:6px 10px}
 #kit-builder #kb-kit-menu button[aria-selected="true"]{color:#ff594a;font-weight:700;background:#421b18}
 #kit-builder #kb-kit-menu button:hover,#kit-builder #kb-kit-menu button:focus-visible{background:#49413c;color:#ff7666}
+
+#kit-builder #kb-pads section.kb-trigger-pad{display:flex;flex-direction:column;align-items:stretch;gap:0}
+#kit-builder .kb-pad-strips{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding-bottom:2px}
+#kit-builder #kb-pads section.kb-trigger-pad .kb-pad-strips button{border-radius:8px;flex:none;min-height:32px;height:32px;padding:4px 10px}
