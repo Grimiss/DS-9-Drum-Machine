@@ -93,7 +93,7 @@ numbers.insertBefore(
 const actionHead=document.createElement("span");actionHead.className="lane-action-head";numbers.insertBefore(actionHead,numbers.querySelector(".lane-parameter-head"));
 const song = new SongState();
 const meterSelect=document.createElement("select");meterSelect.id="pattern-meter";meterSelect.title="Saved pattern time signature";meterSelect.setAttribute("aria-label","Pattern time signature");for(const meter of meters)meterSelect.append(new Option(meter,meter));
-const meterLabel=document.createElement("label");meterLabel.className="pattern-meter";meterLabel.append("TIME SIG ",meterSelect);meterSelect.hidden=true;const meterButtons=document.createElement("div");meterButtons.className="meter-buttons";for(const meter of ["4/4","3/4","7/8"] as const){const button=document.createElement("button");button.textContent=meter;button.dataset.meter=meter;button.onclick=()=>{meterSelect.value=meter;meterSelect.dispatchEvent(new Event("change"));};meterButtons.append(button);}meterLabel.append(meterButtons);topControls.insertBefore(meterLabel,$("fill"));
+const meterLabel=document.createElement("label");meterLabel.className="pattern-meter";meterLabel.append("TIME SIG ",meterSelect);meterSelect.hidden=true;const meterButtons=document.createElement("div");meterButtons.className="meter-buttons";for(const meter of ["4/4","3/4"] as const){const button=document.createElement("button");button.textContent=meter;button.dataset.meter=meter;button.onclick=()=>{meterSelect.value=meter;meterSelect.dispatchEvent(new Event("change"));};meterButtons.append(button);}meterLabel.append(meterButtons);topControls.insertBefore(meterLabel,$("fill"));
 const lowerStrip=root.querySelector("footer")!;
 const oldPattern=topControls.querySelector<HTMLElement>(".pattern")!;oldPattern.hidden=true;oldPattern.style.display="none";
 lowerStrip.insertBefore(topControls.querySelector(".tempo")!,lowerStrip.querySelector(".swing"));
@@ -105,8 +105,8 @@ let accentMode=false;const accentButton=document.createElement("button");accentB
 const builderButton=document.createElement("button");builderButton.textContent="KIT BUILDER";modeGroup.append(builderButton);
 const builder=document.createElement("dialog");builder.id="kit-builder";builder.innerHTML=`<div class="window-heading"><strong>DSM9 · KIT BUILDER</strong><button id="kit-builder-close">CLOSE</button></div><p>Assign any factory voice or import an audio file for each sound slot. Shift-click a trigger pad to audition B.</p><div id="kit-builder-rows"></div>`;document.body.append(builder);builder.querySelector<HTMLButtonElement>("#kit-builder-close")!.onclick=()=>builder.close();
 const padSampleNames=new Map<string,string>();
-function refreshPadNames(){names.forEach((name,lane)=>{const label=root.querySelector<HTMLElement>(`.trigger-pad[data-pad="${lane}"] .pad-name`);if(!label)return;const short=["KICK","SNARE","CHH","OHH","CLAP","CLAVES","TOM","PERC","CYM"];label.textContent=Array.from({length:slotCount(lane)},(_,slot)=>slot).filter(slot=>engine.assigned[lane][slot]).map(slot=>{const sound=engine.customSounds[lane][slot];return sound?.sample?(padSampleNames.get(lane+":"+slot)??"SAMPLE"):sound?short[sound.lane]+" "+sound.kit.toUpperCase():lane===6?(slot?"HIGH TOM":"LOW TOM"):short[lane]+(slotCount(lane)===1?"":" "+(slot+1));}).join(" / ");});}
-function abbreviatePadNames(){root.querySelectorAll<HTMLElement>(".pad-name").forEach(label=>{const full=label.dataset.fullName??label.textContent??"";label.dataset.fullName=full;label.title=full;label.textContent=full;if(label.scrollWidth<=label.clientWidth)return;const parts=full.split(" / ");if(parts.length===2){let [a,b]=parts.map(s=>s.replace(/SNARE/gi,"SNR").replace(/CLAVES/gi,"CLV").replace(/CYMBAL/gi,"CYM"));label.textContent=a+"/"+b;while(label.scrollWidth>label.clientWidth&&(a.length>2||b.length>2)){if(a.length>=b.length&&a.length>2)a=a.slice(0,-1);else if(b.length>2)b=b.slice(0,-1);else break;label.textContent=a+"/"+b;}}});}
+function refreshPadNames(){names.forEach((name,lane)=>{const label=root.querySelector<HTMLElement>(`.trigger-pad[data-pad="${lane}"] .pad-name`);if(!label)return;const full=Array.from({length:slotCount(lane)},(_,j)=>{if(!engine.assigned[lane][j])return "UNASSIGNED";const sound=engine.customSounds[lane][j];return padSampleNames.get(lane+":"+j)??(sound?.sample?"SAMPLE":sound?names[sound.lane]:lane===6?(j?"HIGH TOM":"LOW TOM"):name+(slotCount(lane)>1?" "+(j+1):""));});label.title=full.join(" / ");label.replaceChildren(...full.map(s=>{const el=document.createElement("span");el.textContent=s.slice(0,14);return el;}));});}
+function abbreviatePadNames(){refreshPadNames();}
 builder.addEventListener("close",()=>{refreshPadNames();root.querySelectorAll<HTMLElement>(".pad-name").forEach(l=>delete l.dataset.fullName);abbreviatePadNames();});
 requestAnimationFrame(abbreviatePadNames);
 window.addEventListener("resize",abbreviatePadNames);
@@ -116,19 +116,20 @@ window.setTimeout(()=>void kitBuilder.restoreDefault().catch(console.warn),0);
 meterSelect.onchange=()=>{const previous=barSteps(song.meter(slot));const meter=meterSelect.value as Meter;if(!meters.includes(meter))return;seq.stop();(song.data.patternMeters??=["4/4","4/4","4/4","4/4"])[slot]=meter;const count=Math.min(16,barSteps(meter));for(const lane of patterns[slot])if(lane.length===Math.min(16,previous))lane.length=count;songEditor.refresh();render();};
 function syncMeter(){meterSelect.value=song.meter(slot);meterSelect.disabled=false;const count=Math.min(16,barSteps(song.meter(slot)));root.style.setProperty("--meter-steps",String(count));root.querySelectorAll<HTMLElement>(".step-numbers span").forEach((el,i)=>el.hidden=i>=count);root.querySelectorAll<HTMLElement>(".step").forEach(el=>el.hidden=Number(el.dataset.step)>=count);meterButtons.querySelectorAll("button").forEach(el=>{el.classList.toggle("lit",el.dataset.meter===song.meter(slot));el.setAttribute("aria-pressed",String(el.dataset.meter===song.meter(slot)));});updateBar(Math.max(0,lastVisualTick));}
 
-const barDisplay=document.createElement("output");barDisplay.className="master-bar-display";barDisplay.setAttribute("aria-label","Master bar and beat");meterLabel.append(barDisplay);
+const randomLanes=Array.from({length:4},()=>Array(9).fill(false) as boolean[]);
+function randomizeLane(p:number,i:number,length:number){const l=patterns[p][i];const a=engine.assigned[i][0],b=engine.assigned[i][1];for(let n=0;n<length;n++)l.steps[n]=Math.random()<0.35?(a&&b?(Math.random()<0.5?1:2):a?1:b?2:0):0;}
+const barDisplay=document.createElement("output");barDisplay.className="master-bar-display";barDisplay.setAttribute("aria-label","Master bar and beat");lowerStrip.insertBefore(barDisplay,$("reset"));
 function masterPosition(tick:number){if(song.data.mode==="SONG"){const p=song.position(tick);return p?{start:p.barStart,length:barSteps(p.meter),meter:p.meter,bar:p.globalBar}:undefined;}const meter=song.meter(slot),length=barSteps(meter);return {start:Math.floor(tick/length)*length,length,meter,bar:Math.floor(tick/length)+1};}
 seq.fill.barAt=masterPosition;
 seq.laneTick=tick=>song.data.mode==="SONG"&&song.data.phase==="RESTART"?tick-(song.position(tick)?.entryStart??0):tick;
 function updateBar(tick:number){const p=masterPosition(Math.max(0,tick));if(!p){barDisplay.textContent="END";return;}const beat=Math.floor((Math.max(0,tick)-p.start)/(16/Number(p.meter.split("/")[1])))+1;barDisplay.textContent=`BAR ${String(p.bar).padStart(3,"0")} · BEAT ${beat} · ${p.meter}`;}
 updateBar(0);
-seq.patternAtTick = (tick) =>
-  song.data.mode === "PATTERN"
-    ? patterns[slot].map(l=>({...l,length:Math.min(l.length,barSteps(song.meter(slot)))}))
-    : (() => {
-        const p = song.position(tick);
-        return p ? patterns[p.entry.pattern].map(l=>({...l,length:Math.min(l.length,barSteps(p.meter))})) : null;
-      })();
+seq.patternAtTick = (tick) => {
+ const p=song.data.mode==="SONG"?song.position(tick):undefined;
+ if(song.data.mode==="SONG"&&!p)return null;
+ const index=p?.entry.pattern??slot, meter=p?.meter??song.meter(index);
+ return patterns[index].map((l,i)=>{const length=Math.min(l.length,barSteps(meter));if(randomLanes[index][i]&&tick>0&&seq.laneTick(tick)%length===0)randomizeLane(index,i,length);return {...l,length};});
+};
 let sampleReturn: HTMLElement | undefined;
 let lastVisualTick = -1;
 const sampleDialog = document.createElement("dialog");
@@ -316,6 +317,7 @@ function renderPatternGrid() {
   syncMeter();
   patterns[slot].forEach((lane, index) => {
     const row = $("lanes").children[index] as HTMLElement;
+    const rnd=row.querySelector("[data-rnd]");rnd?.classList.toggle("lit",randomLanes[slot][index]);rnd?.setAttribute("aria-pressed",String(randomLanes[slot][index]));
     row.querySelector("[data-length]")!.textContent = String(lane.length);
     row.querySelectorAll<HTMLElement>(".step").forEach((step, n) => {
       step.classList.toggle("amber", [2,4].includes(lane.steps[n]));
@@ -337,7 +339,7 @@ function render() {
   $("lanes").innerHTML = patterns[slot]
     .map(
       (l, i) =>
-        `<div class="lane ${i === selected ? "selected" : ""}"><div class="track-switches"><button class="mute ${muted[i] ? "engaged" : ""}" data-mute="${i}" aria-label="Mute ${names[i]}" aria-pressed="${muted[i]}">M</button><button class="solo ${solo[i] ? "engaged" : ""}" data-solo="${i}" aria-label="Solo ${names[i]}" aria-pressed="${solo[i]}">S</button></div><button class="display name" data-voice="${i}">${names[i]}</button><div id="track-knobs-${i}" class="track-knobs"></div><button aria-haspopup="dialog" aria-controls="sample-dialog" class="track-sample ${voices[i].mode === "sample" ? "amber" : ""}" data-sample="${i}" aria-label="Sample load and edit for ${names[i]}">SAMPLE</button><div class="steps">${l.steps.map((s, n) => `<button aria-label="${names[i]} step ${n + 1}" aria-pressed="${!!s}" data-lane="${i}" data-step="${n}" class="step ${s === 2 ? "amber" : s ? "red" : ""} ${n >= l.length ? "outside" : ""}"></button>`).join("")}</div><div class="lane-actions"><button data-all="${i}" title="Fill active steps">ALL</button><button data-clr="${i}" title="Clear instrument steps">CLR</button></div><button class="length" data-length="${i}" title="Click to increase; right click to decrease">${l.length}</button></div>`,
+        `<div class="lane ${i === selected ? "selected" : ""}"><div class="track-switches"><button class="mute ${muted[i] ? "engaged" : ""}" data-mute="${i}" aria-label="Mute ${names[i]}" aria-pressed="${muted[i]}">M</button><button class="solo ${solo[i] ? "engaged" : ""}" data-solo="${i}" aria-label="Solo ${names[i]}" aria-pressed="${solo[i]}">S</button></div><button class="display name" data-voice="${i}">${names[i]}</button><div id="track-knobs-${i}" class="track-knobs"></div><button aria-haspopup="dialog" aria-controls="sample-dialog" class="track-sample ${voices[i].mode === "sample" ? "amber" : ""}" data-sample="${i}" aria-label="Sample load and edit for ${names[i]}">SAMPLE</button><div class="steps">${l.steps.map((s, n) => `<button aria-label="${names[i]} step ${n + 1}" aria-pressed="${!!s}" data-lane="${i}" data-step="${n}" class="step ${s === 2 ? "amber" : s ? "red" : ""} ${n >= l.length ? "outside" : ""}"></button>`).join("")}</div><div class="lane-actions"><button data-all="${i}" title="Fill active steps">ALL</button><button data-rnd="${i}" class="${randomLanes[slot][i]?"lit":""}" aria-pressed="${randomLanes[slot][i]}">RND</button><button data-clr="${i}" title="Clear instrument steps">CLR</button></div><button class="length" data-length="${i}" title="Click to increase; right click to decrease">${l.length}</button></div>`,
     )
     .join("");
   $("lanes")
@@ -348,7 +350,7 @@ function render() {
         row.querySelector(".track-knobs"),
       ),
     );
-  $("lanes").querySelectorAll<HTMLElement>(".lane").forEach((row,i)=>{row.insertBefore(row.querySelector(".lane-actions")!,row.querySelector(".track-knobs"));row.querySelector<HTMLButtonElement>("[data-all]")!.onclick=()=>{const l=patterns[slot][i];for(let n=0;n<Math.min(l.length,barSteps(song.meter(slot)));n++)l.steps[n]=engine.assigned[i][0]?1:engine.assigned[i][1]?2:0;renderPatternGrid();};row.querySelector<HTMLButtonElement>("[data-clr]")!.onclick=()=>{patterns[slot][i].steps.fill(0);renderPatternGrid();};});
+  $("lanes").querySelectorAll<HTMLElement>(".lane").forEach((row,i)=>{row.insertBefore(row.querySelector(".lane-actions")!,row.querySelector(".track-knobs"));row.querySelector<HTMLButtonElement>("[data-rnd]")!.onclick=()=>{randomLanes[slot][i]=!randomLanes[slot][i];if(randomLanes[slot][i])randomizeLane(slot,i,Math.min(patterns[slot][i].length,barSteps(song.meter(slot))));renderPatternGrid();};row.querySelector<HTMLButtonElement>("[data-all]")!.onclick=()=>{randomLanes[slot][i]=false;const l=patterns[slot][i];for(let n=0;n<Math.min(l.length,barSteps(song.meter(slot)));n++)l.steps[n]=engine.assigned[i][0]?1:engine.assigned[i][1]?2:0;renderPatternGrid();};row.querySelector<HTMLButtonElement>("[data-clr]")!.onclick=()=>{randomLanes[slot][i]=false;patterns[slot][i].steps.fill(0);renderPatternGrid();};});
   syncMeter();
   for (let i = 0; i < voices.length; i++)
     for (const key of voiceParams)
@@ -636,6 +638,7 @@ seq.onEvent = (e) => {
         if (!seq.timer || e.generation !== seq.generation) return;
         if (e.tick !== undefined && e.tick !== lastVisualTick) {
           lastVisualTick = e.tick;
+          if(randomLanes[slot].some(Boolean))renderPatternGrid();
           updateBar(e.tick);
           const p =
             song.data.mode === "SONG" ? song.position(e.tick) : undefined;
