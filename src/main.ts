@@ -7,7 +7,7 @@ import { attachKnobDrag } from "./knob-control";
 import { mountHardwareViewport } from "./viewport";
 import { kits, type KitId } from "./kits";
 import "./style.css";
-import { names, voices, demo, emptyPattern, clone } from "./state";
+import { names, voices, demo, emptyPattern, clone, slotCount, oldLaneOrder } from "./state";
 import { Engine } from "./audio";
 import { Sequencer } from "./sequencer";
 let patterns = [demo(), emptyPattern(), emptyPattern(), emptyPattern()],
@@ -26,7 +26,7 @@ root.innerHTML = `<div class="machine"><header><b>GRIMISS <small>AMBIENT</small>
   .map(([id, k]) => `<option value="${id}">${k.label}</option>`)
   .join(
     "",
-  )}</select></div></header><section class="sequencer"><div class="numbers"><span>TRACK</span><span>INSTRUMENT</span><div class="lane-parameter-head"><span>LEVEL</span><span>TUNE</span><span>DECAY</span><span>TONE</span></div><span class="sample-column-heading" hidden>SAMPLE</span><div class="step-numbers">${Array.from({ length: 16 }, (_, i) => `<span>${i + 1}</span>`).join("")}</div><span>LEN</span></div><div id="lanes"></div><div class="legend"><b class="key"></b> = OFF <b class="key amber"></b> = SOUND B <b class="key red"></b> = SOUND A <b class="key alt"></b> = ACCENT<span id="track-status" role="status" aria-live="polite">Sound assignments: KIT BUILDER</span></div></section><section class="editor"><div class="voice-heading"><button id="prev">◀︎</button><div class="display" id="voice-name"></div><button id="next">▶︎</button></div><div class="modes"><button id="analog">ANALOG</button><button id="sample">SAMPLE</button><button id="sample-preview">PREVIEW</button><button id="load-sample">LOAD</button></div><div class="hat-controls"><fieldset><legend>HI-HAT MODE</legend><button id="closed">CLOSED</button><button id="open">OPEN</button></fieldset><fieldset><legend>CHOKE</legend><button class="amber" disabled title="Closed hi-hats always choke open hats">OH → CH</button></fieldset></div><fieldset class="sample-edit"><legend>SAMPLE EDIT</legend><canvas id="wave" width="310" height="80"></canvas><button id="trim">TRIM</button><button id="reverse">REV</button><div class="knobs" id="sample-knobs"></div></fieldset><div id="notice" role="status">SELECT A VOICE • CLICK ITS NAME TO AUDITION</div></section><footer><div class="transport"><button id="play" class="green">▶︎</button><button id="stop">■</button><button id="record" title="Arm quantized live pad recording" aria-pressed="false">●</button><button id="pause">Ⅱ</button></div><div class="tempo"><label>TEMPO</label><div><button id="slower">◀︎</button><input id="bpm" class="display" type="number" min="30" max="300" value="120.0"><button id="faster">▶︎</button></div></div><div class="swing"><label>SWING</label><div id="swing-knob"></div></div><div class="pattern"><label>PATTERN</label><div><button id="pattern-prev">◀︎</button><span class="display" id="pattern-name">A</span><button id="pattern-next">▶︎</button></div></div><div id="slots">${["A", "B", "C", "D"].map((n, i) => `<button data-slot="${i}">${n}</button>`).join("")}</div><button id="length">SET<br>LENGTH</button><div class="link"><span>○ LINK SPS-9000</span><div><button disabled title="Future GMC integration">LAYER</button><button disabled title="Future GMC integration">REPLACE</button></div></div><button id="reset">RESET<br>ALL</button><div class="files"><button id="load">LOAD</button><button id="save">SAVE</button><button id="copy">COPY</button><button id="paste">PASTE</button></div><button id="clear">CLEAR</button></footer><section class="trigger-bank"><div class="pad-brand">TRIGGER PADS<span></span></div>${names.map((name,i)=>`<div class="pad-unit"><button class="trigger-pad" data-pad="${i}" aria-label="Trigger ${name}"><span class="pad-number">${i+1}</span><span class="pad-name">${["KICK 1 / KICK 2","SNARE 1 / SNARE 2","CHH 1 / CHH 2","OHH 1 / OHH 2","LOW / HIGH TOM","CLAP 1 / CLAP 2","CLAVES 1 / CLAVES 2","PERC 1 / PERC 2","CYM 1 / CYM 2"][i]}</span></button></div>`).join("")}</section></div><input id="sample-file" type="file" accept="audio/wav,audio/*" hidden><input id="pattern-file" type="file" accept="application/json" hidden>`;
+  )}</select></div></header><section class="sequencer"><div class="numbers"><span>TRACK</span><span>INSTRUMENT</span><div class="lane-parameter-head"><span>LEVEL</span><span>TUNE</span><span>DECAY</span><span>TONE</span></div><span class="sample-column-heading" hidden>SAMPLE</span><div class="step-numbers">${Array.from({ length: 16 }, (_, i) => `<span>${i + 1}</span>`).join("")}</div><span>LEN</span></div><div id="lanes"></div><div class="legend"><b class="key"></b> = OFF <b class="key amber"></b> = SOUND B <b class="key red"></b> = SOUND A <b class="key alt"></b> = ACCENT<span id="track-status" role="status" aria-live="polite">Sound assignments: KIT BUILDER</span></div></section><section class="editor"><div class="voice-heading"><button id="prev">◀︎</button><div class="display" id="voice-name"></div><button id="next">▶︎</button></div><div class="modes"><button id="analog">ANALOG</button><button id="sample">SAMPLE</button><button id="sample-preview">PREVIEW</button><button id="load-sample">LOAD</button></div><div class="hat-controls"><fieldset><legend>HI-HAT MODE</legend><button id="closed">CLOSED</button><button id="open">OPEN</button></fieldset><fieldset><legend>CHOKE</legend><button class="amber" disabled title="Closed hi-hats always choke open hats">OH → CH</button></fieldset></div><fieldset class="sample-edit"><legend>SAMPLE EDIT</legend><canvas id="wave" width="310" height="80"></canvas><button id="trim">TRIM</button><button id="reverse">REV</button><div class="knobs" id="sample-knobs"></div></fieldset><div id="notice" role="status">SELECT A VOICE • CLICK ITS NAME TO AUDITION</div></section><footer><div class="transport"><button id="play" class="green">▶︎</button><button id="stop">■</button><button id="record" title="Arm quantized live pad recording" aria-pressed="false">●</button><button id="pause">Ⅱ</button></div><div class="tempo"><label>TEMPO</label><div><button id="slower">◀︎</button><input id="bpm" class="display" type="number" min="30" max="300" value="120.0"><button id="faster">▶︎</button></div></div><div class="swing"><label>SWING</label><div id="swing-knob"></div></div><div class="pattern"><label>PATTERN</label><div><button id="pattern-prev">◀︎</button><span class="display" id="pattern-name">A</span><button id="pattern-next">▶︎</button></div></div><div id="slots">${["A", "B", "C", "D"].map((n, i) => `<button data-slot="${i}">${n}</button>`).join("")}</div><button id="length">SET<br>LENGTH</button><div class="link"><span>○ LINK SPS-9000</span><div><button disabled title="Future GMC integration">LAYER</button><button disabled title="Future GMC integration">REPLACE</button></div></div><button id="reset">RESET<br>ALL</button><div class="files"><button id="load">LOAD</button><button id="save">SAVE</button><button id="copy">COPY</button><button id="paste">PASTE</button></div><button id="clear">CLEAR</button></footer><section class="trigger-bank"><div class="pad-brand">TRIGGER PADS<span></span></div>${names.map((name,i)=>`<div class="pad-unit"><button class="trigger-pad" data-pad="${i}" aria-label="Trigger ${name}"><span class="pad-number">${i+1}</span><span class="pad-name">${["KICK","SNARE","CHH","OHH","CLAP","CLAVES","LOW / HIGH TOM","PERC 1 / PERC 2","CYM 1 / CYM 2"][i]}</span></button></div>`).join("")}</section></div><input id="sample-file" type="file" accept="audio/wav,audio/*" hidden><input id="pattern-file" type="file" accept="application/json" hidden>`;
 const $ = (id: string) => document.getElementById(id)!;
 const click = (id: string, fn: () => void) =>
   $(id).addEventListener("click", fn);
@@ -39,7 +39,7 @@ click("record", () => {
 });
 async function hitPad(pad: HTMLElement, openHat = false) {
   const lane = Number(pad.dataset.pad);
-  const state = openHat ? 2 : 1;
+  const state = openHat && slotCount(lane)===2 ? 2 : 1;
   pad.classList.add("hit");
   setTimeout(()=>pad.classList.remove("hit"),120);
   await engine.unlock();
@@ -104,7 +104,7 @@ let accentMode=false;const accentButton=document.createElement("button");accentB
 const builderButton=document.createElement("button");builderButton.textContent="KIT BUILDER";modeGroup.append(builderButton);
 const builder=document.createElement("dialog");builder.id="kit-builder";builder.innerHTML=`<div class="window-heading"><strong>DSM9 · KIT BUILDER</strong><button id="kit-builder-close">CLOSE</button></div><p>Assign any factory voice or import an audio file for each sound slot. Shift-click a trigger pad to audition B.</p><div id="kit-builder-rows"></div>`;document.body.append(builder);builder.querySelector<HTMLButtonElement>("#kit-builder-close")!.onclick=()=>builder.close();
 const padSampleNames=new Map<string,string>();
-function refreshPadNames(){names.forEach((name,lane)=>{const label=root.querySelector<HTMLElement>(`.trigger-pad[data-pad="${lane}"] .pad-name`);if(!label)return;const short=["KICK","SNARE","CHH","OHH","TOM","CLAP","CLAVES","PERC","CYM"];label.textContent=[0,1].map(slot=>{const sound=engine.customSounds[lane][slot];return sound?.sample?(padSampleNames.get(lane+":"+slot)??"SAMPLE"):sound?short[sound.lane]+" "+sound.kit.toUpperCase():lane===4?(slot?"HIGH TOM":"LOW TOM"):short[lane]+" "+(slot+1);}).join(" / ");});}
+function refreshPadNames(){names.forEach((name,lane)=>{const label=root.querySelector<HTMLElement>(`.trigger-pad[data-pad="${lane}"] .pad-name`);if(!label)return;const short=["KICK","SNARE","CHH","OHH","CLAP","CLAVES","TOM","PERC","CYM"];label.textContent=Array.from({length:slotCount(lane)},(_,slot)=>slot).map(slot=>{const sound=engine.customSounds[lane][slot];return sound?.sample?(padSampleNames.get(lane+":"+slot)??"SAMPLE"):sound?short[sound.lane]+" "+sound.kit.toUpperCase():lane===6?(slot?"HIGH TOM":"LOW TOM"):short[lane]+(slotCount(lane)===1?"":" "+(slot+1));}).join(" / ");});}
 function abbreviatePadNames(){root.querySelectorAll<HTMLElement>(".pad-name").forEach(label=>{const full=label.dataset.fullName??label.textContent??"";label.dataset.fullName=full;label.title=full;label.textContent=full;if(label.scrollWidth<=label.clientWidth)return;const parts=full.split(" / ");if(parts.length===2){let [a,b]=parts.map(s=>s.replace(/SNARE/gi,"SNR").replace(/CLAVES/gi,"CLV").replace(/CYMBAL/gi,"CYM"));label.textContent=a+"/"+b;while(label.scrollWidth>label.clientWidth&&(a.length>2||b.length>2)){if(a.length>=b.length&&a.length>2)a=a.slice(0,-1);else if(b.length>2)b=b.slice(0,-1);else break;label.textContent=a+"/"+b;}}});}
 builder.addEventListener("close",()=>{refreshPadNames();root.querySelectorAll<HTMLElement>(".pad-name").forEach(l=>delete l.dataset.fullName);abbreviatePadNames();});
 requestAnimationFrame(abbreviatePadNames);
@@ -479,7 +479,7 @@ function editStep(button: HTMLElement) {
   const l = patterns[slot][lane];
   if (lengthMode) l.length = step + 1;
   else if(accentMode){if(l.steps[step])l.steps[step]=l.steps[step]>2?l.steps[step]-2:l.steps[step]+2;}
-  else l.steps[step] = ((l.steps[step]>2?l.steps[step]-2:l.steps[step])+1)%3;
+  else l.steps[step] = ((l.steps[step]>2?l.steps[step]-2:l.steps[step])+1)%(slotCount(lane)+1);
   // Preserve DOM nodes while dragging so pointer tracking and focus stay stable.
   const row = button.closest(".lane")!;
   row.querySelector("[data-length]")!.textContent = String(l.length);
@@ -798,7 +798,7 @@ click("save", () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob(
-      [JSON.stringify({ version: 1, patterns, arrangement: song.data })],
+      [JSON.stringify({ version: 2, patterns, arrangement: song.data })],
       {
         type: "application/json",
       },
@@ -836,7 +836,7 @@ click("load", () => ($("pattern-file") as HTMLInputElement).click());
     )
       throw Error();
     seq.stop();
-    patterns = p;
+    if(fileData.version!==2){if(!confirm("Legacy pattern: convert lane order and map alternate hits on single-sound channels to Sound 1? Original file remains unchanged."))return;patterns=p.map((row:any[])=>oldLaneOrder.map((old,i)=>({...row[old],steps:row[old].steps.map((v:number)=>i<6?(v===2?1:v===4?3:v):v)})));}else patterns=p;
     song.data = arrangement;
     songEditor.refresh();
     render();

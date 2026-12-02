@@ -3,9 +3,9 @@ export const names = [
   "SNARE",
   "CLOSED HI-HAT",
   "OPEN HI-HAT",
-  "LOW / HIGH TOM",
   "CLAP",
   "CLAVES",
+  "TOMS",
   "PERCUSSION",
   "CYMBAL",
 ];
@@ -60,3 +60,6 @@ export const voices: Voice[] = names.map(() => ({
 
 /** Mute takes priority; any active solo excludes tracks outside the solo group. */
 export const isAudible = (lane:number, muted:boolean[], solo:boolean[]) => !muted[lane] && (!solo.some(Boolean) || !!solo[lane]);
+
+export const slotCount=(lane:number)=>lane<6?1:2;
+export const oldLaneOrder=[0,1,2,3,5,6,4,7,8];

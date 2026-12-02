@@ -3,7 +3,7 @@ import { circuitVoice } from "./circuit-voices";
 import { synthesizeCymbal } from "./cymbal";
 import { kits, type KitId } from "./kits";
 import { synthesizeKit } from "./synthesis";
-import { isAudible, type Voice } from "./state";
+import { isAudible, slotCount, voices, type Voice } from "./state";
 export class Engine {
   fx = {compression:.55,reverb:.16,delay:.08};
   pan=Array(9).fill(0) as number[];
@@ -26,6 +26,9 @@ export class Engine {
     if(this.fxNodes){this.fxNodes.verb.gain.value=this.fx.reverb;this.fxNodes.echo.gain.value=this.fx.delay;}
   }
   customSounds: ({kit:KitId;lane:number;variant:number;sample?:AudioBuffer}|undefined)[][]=Array.from({length:9},()=>[undefined,undefined]);
+  secondary=voices.map(v=>({...v}));
+  mirror=Array(9).fill(false) as boolean[];
+  soundDrive=Array.from({length:9},()=>[0,0]);
   choke = Array.from({length:9},(_,i)=>Array.from({length:2},()=>({group:i===2||i===3?1:0,self:false})));
   private sounding=new Set<{gain:GainNode;lane:number;slot:number;group:number}>();
   kit: KitId = "classic";
@@ -58,7 +61,7 @@ export class Engine {
     if (!bus || !c) return;
     bus.gain.cancelScheduledValues(c.currentTime);
     bus.gain.setTargetAtTime(
-      this.trackAudible[index] ? this.trackLevels[index] : 0,
+      this.trackAudible[index] ? 1 : 0,
       c.currentTime,
       0.006,
     );
@@ -99,7 +102,7 @@ export class Engine {
       this.trackBuses = Array.from({ length: 9 }, (_, i) => {
         const bus = this.context!.createGain();
         bus.gain.setValueAtTime(
-          this.trackAudible[i] ? this.trackLevels[i] : 0,
+          this.trackAudible[i] ? 1 : 0,
           this.context!.currentTime,
         );
         const c=this.context!,comp=c.createDynamicsCompressor(),verb=c.createGain(),echo=c.createGain();comp.attack.value=.003;comp.release.value=.12;const pan=c.createStereoPanner(),drive=c.createWaveShaper();pan.pan.value=this.pan[i];drive.oversample="2x";bus.connect(drive).connect(comp).connect(pan);pan.connect(this.master!);pan.connect(verb).connect(this.fxInputs!.verb);pan.connect(echo).connect(this.fxInputs!.echo);this.channelNodes[i]={comp,verb,echo,pan,drive};for(const k of ["compression","drive","reverb","delay"] as const)this.setChannelFX(i,k,this.channelFX[i][k]);
@@ -115,7 +118,9 @@ export class Engine {
     context: BaseAudioContext = this.context!,
     output: AudioNode = this.master!,
   ) {
-    const accent=state>=3;state=state>=3?state-2:state;
+    if(!state)return;
+    const accent=state>=3;state=state>=3?state-2:state;if(slotCount(i)===1)state=1;
+    if(state===2)v=this.secondary[i];
     const physical=i,slot=state-1;
     const custom=this.customSounds[i]?.[slot];
     if(custom?.sample)v={...v,mode:"sample",sample:custom.sample,start:0,end:1,reverse:false};else if(custom)v={...v,mode:"analog"};
@@ -129,14 +134,14 @@ export class Engine {
     ) {
       v = {
         ...v,
-        level: Math.min(1, v.level / Math.max(0.000001, this.trackLevels[i])),
+        level: v.level,
       };
       output = this.trackBuses[i];
     }
     if(accent)v={...v,level:v.level*1.45};
     const lane=custom?.lane??i;
     if(custom)state=custom.variant;
-    i=[0,1,5,5,state===2?4:3,2,7,6,8][lane];
+    i=[0,1,5,5,2,7,state===2?4:3,6,8][lane];
     if(lane===3)state=2;else if(lane===2)state=1;
     const kit=custom?.kit??this.kit;
     const recipe = kit === "classic" ? undefined : kits[kit];
