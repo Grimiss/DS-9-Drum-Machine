@@ -52,7 +52,7 @@ export function validateSong(value: unknown): SongData {
 export class SongState {
   data: SongData = defaultSong();
   meter(pattern:number): Meter {return this.data.patternMeters?.[pattern] ?? "4/4";}
-  entryMeter(entry:SongEntry): Meter {return entry.meter ?? this.meter(entry.pattern);}
+  entryMeter(entry:SongEntry): Meter {return this.meter(entry.pattern);}
   position(tick: number) {
     const total = this.data.entries.reduce((sum, e) => sum + e.bars * barSteps(this.entryMeter(e)), 0);
     if (!total || tick < 0 || (!this.data.loop && tick >= total)) return;
@@ -67,7 +67,7 @@ export class SongState {
           meter: this.entryMeter(entry),
           entryStart: Math.floor(tick/total)*total+start,
           barStart: tick-(local-start)%steps,
-          globalBar: Math.floor(tick/total)*this.data.entries.reduce((n,e)=>n+e.bars,0)+this.data.entries.slice(0,index).reduce((n,e)=>n+e.bars,0)+Math.floor((local-start)/steps)+1,
+          globalBar: this.data.entries.slice(0,index).reduce((n,e)=>n+e.bars,0)+Math.floor((local-start)/steps)+1,
           index,
           entry,
           bar: Math.floor((local - start) / steps) + 1,

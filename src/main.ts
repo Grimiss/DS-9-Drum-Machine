@@ -74,10 +74,10 @@ topControls.className = "top-controls";
 root.querySelector(".machine")!.append(topControls);
 const modeGroup = document.createElement("div");
 modeGroup.className = "mode-group";
-modeGroup.innerHTML = '<span>MODE</span><button id="pattern-mode">PATTERN</button>';
+modeGroup.innerHTML = '<span>MODE</span>';
 topControls.append(modeGroup);
 for(const id of ["song-open","mixer-open"]) modeGroup.append($(id));
-click("pattern-mode",()=>{seq.stop();song.data.mode="PATTERN";render();});
+
 for(const selector of [".pattern",".tempo",".kit-bank","#fill"]) topControls.append(root.querySelector(selector)!);
 const kitSelect = $("kit") as HTMLSelectElement;
 for(const delta of [-1,1]){
@@ -96,6 +96,9 @@ const song = new SongState();
 const meterSelect=document.createElement("select");meterSelect.id="pattern-meter";meterSelect.title="Saved pattern time signature";meterSelect.setAttribute("aria-label","Pattern time signature");for(const meter of meters)meterSelect.append(new Option(meter,meter));
 const meterLabel=document.createElement("label");meterLabel.className="pattern-meter";meterLabel.append("TIME SIG ",meterSelect);meterSelect.hidden=true;const meterButtons=document.createElement("div");meterButtons.className="meter-buttons";for(const meter of ["4/4","3/4"] as const){const button=document.createElement("button");button.textContent=meter;button.dataset.meter=meter;button.onclick=()=>{meterSelect.value=meter;meterSelect.dispatchEvent(new Event("change"));};meterButtons.append(button);}meterLabel.append(meterButtons);topControls.insertBefore(meterLabel,$("fill"));
 const lowerStrip=root.querySelector("footer")!;
+const playbackModes=document.createElement("div");playbackModes.className="playback-modes";playbackModes.innerHTML='<button id="pattern-mode">PATTERN</button><button id="song-mode-main">SONG</button><button id="song-loop-main">SONG LOOP</button>';lowerStrip.append(playbackModes);
+for(const mode of ["PATTERN","SONG"] as const)click(mode==="PATTERN"?"pattern-mode":"song-mode-main",()=>{if(song.data.mode!==mode){seq.stop();song.data.mode=mode;render();}});
+click("song-loop-main",()=>{song.data.loop=!song.data.loop;transportUI();});$("song-open").textContent="SONG EDITOR";
 const oldPattern=topControls.querySelector<HTMLElement>(".pattern")!;oldPattern.hidden=true;oldPattern.style.display="none";
 lowerStrip.insertBefore(topControls.querySelector(".tempo")!,lowerStrip.querySelector(".swing"));
 const fillControl=$("fill");topControls.insertBefore($("length"),fillControl);lowerStrip.insertBefore(fillControl,lowerStrip.querySelector(".link"));
@@ -124,7 +127,7 @@ const barDisplay=document.createElement("output");barDisplay.className="master-b
 function masterPosition(tick:number){if(song.data.mode==="SONG"){const p=song.position(tick);return p?{start:p.barStart,length:barSteps(p.meter),meter:p.meter,bar:p.globalBar}:undefined;}const meter=song.meter(slot),length=barSteps(meter);return {start:Math.floor(tick/length)*length,length,meter,bar:Math.floor(tick/length)+1};}
 seq.fill.barAt=masterPosition;
 seq.laneTick=tick=>song.data.mode==="SONG"&&song.data.phase==="RESTART"?tick-(song.position(tick)?.entryStart??0):tick;
-function updateBar(tick:number){const p=masterPosition(Math.max(0,tick));if(!p){barDisplay.textContent="END";return;}const beat=Math.floor((Math.max(0,tick)-p.start)/(16/Number(p.meter.split("/")[1])))+1;barDisplay.textContent=`BAR ${String(p.bar).padStart(3,"0")} · BEAT ${beat} · ${p.meter}`;}
+function updateBar(tick:number){const p=masterPosition(Math.max(0,tick));if(!p){barDisplay.textContent="END";return;}const beat=Math.floor((Math.max(0,tick)-p.start)/(16/Number(p.meter.split("/")[1])))+1;barDisplay.textContent=`BAR ${String(p.bar).padStart(2,"0")}${song.data.mode==="SONG"?" OF "+song.data.entries.reduce((n,e)=>n+e.bars,0):""} · BEAT ${beat} · ${p.meter} · ${song.data.mode==="SONG"&&song.data.loop?"SONG LOOP":song.data.mode} MODE`;}
 updateBar(0);
 seq.patternAtTick = (tick) => {
  const p=song.data.mode==="SONG"?song.position(tick):undefined;
@@ -248,7 +251,9 @@ const songEditor = new SongEditor({
   selected: () => slot,
   reset: () => seq.stop(),
   changed: () => render(),
+  save: () => $("save").click(),
   play: () => {
+    if(song.data.mode!=="SONG"){seq.stop();song.data.mode="SONG";render();}
     $("play").click();
   },
   pause: () => {
@@ -281,8 +286,7 @@ function transportUI() {
   const playing = !!seq.timer,
     arranging = song.data.mode === "SONG";
   $("play").classList.toggle("active", playing);
-  $("song-open").classList.toggle("amber", arranging);
-  if (!playing || !arranging) $("song-open").textContent = "SONG";
+  $("pattern-mode").classList.toggle("active",!arranging);$("song-mode-main").classList.toggle("active",arranging);$("song-loop-main").classList.toggle("active",arranging&&song.data.loop);updateBar(Math.max(0,lastVisualTick));
   const empty = arranging && !song.data.entries.length;
   ($("play") as HTMLButtonElement).disabled = empty;
   ($("fill") as HTMLButtonElement).disabled = empty;
@@ -658,7 +662,7 @@ seq.onEvent = (e) => {
             renderPatternGrid();
           }
           songEditor.position(e.tick);
-          if (p) $("song-open").textContent = `SONG ${"ABCD"[p.entry.pattern]}`;
+
         }
         document
           .querySelectorAll(`[data-lane="${e.lane}"].playing`)
