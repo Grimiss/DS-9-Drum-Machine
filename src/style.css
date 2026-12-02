@@ -1328,3 +1328,9 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 #song-dialog .se-block small{font:400 13px Consolas,monospace;color:#c75b50}
 #song-dialog .se-block em{font-size:9px;right:4px;bottom:3px}
 #song-dialog #song-now{font-size:20px;padding:7px 14px}
+
+#song-dialog .se-header{cursor:grab;user-select:none;touch-action:none;align-items:center}
+#song-dialog .se-header:active{cursor:grabbing}
+#song-dialog .se-header strong,#song-dialog .se-header span,#song-dialog .se-header b{align-self:center;line-height:1;margin-top:0;margin-bottom:0}
+#song-dialog .se-header i{display:flex;flex-direction:column;justify-content:center;gap:4px;background:none;transform:none;overflow:visible;width:65px;height:30px}
+#song-dialog .se-header i s{display:block;width:100%;height:6px;border-radius:5px;background:#ed3027;transform:skewX(-20deg)}
