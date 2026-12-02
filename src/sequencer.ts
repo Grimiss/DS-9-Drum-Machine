@@ -12,6 +12,7 @@ export interface TransportEvent {
 }
 export class Sequencer {
   fill = new FillState();
+  laneEnabled = (_tick:number,_lane:number)=>true;
   laneTick = (tick:number)=>tick;
   patternAtTick?: (tick: number) => Lane[] | null;
   generation = 0;
@@ -67,7 +68,7 @@ export class Sequencer {
       pattern.forEach((l, i) => {
         const step = position(this.laneTick(this.tick), l.length);
         const state = this.fill.step(i, l.steps[step], this.tick);
-        if (state && isAudible(i, this.muted, this.solo))
+        if (state && this.laneEnabled(this.tick,i) && isAudible(i, this.muted, this.solo))
           this.engine.trigger(i, state, t, this.voices[i]);
         this.onEvent({
           type: "trigger",

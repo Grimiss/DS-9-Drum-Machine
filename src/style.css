@@ -1337,3 +1337,11 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 
 /* Shared floating hardware window separation */
 #mixer-dialog,#kit-builder,#song-dialog{border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 14px rgba(220,35,35,.16);}
+
+#song-dialog .se-shell{grid-template-rows:66px 48px 72px minmax(0,1fr) 0px 70px}
+#song-dialog .se-header{grid-row:1}#song-dialog .se-modes{grid-row:2;display:flex;gap:10px;align-items:center}#song-dialog .se-build{grid-row:3}#song-dialog .se-screen{grid-row:4}#song-dialog .se-bottom{grid-row:6}
+#song-dialog .se-instruments{grid-row:5;display:flex;gap:5px;align-items:center;min-width:0}#song-dialog .se-instruments[hidden]{display:none}
+#song-dialog.instrument-mode .se-shell{grid-template-rows:66px 48px 72px minmax(0,1fr) 75px 70px}
+#song-dialog .se-instruments button{flex:1;min-width:0;font-size:13px;padding:4px;height:56px;white-space:normal}
+#song-dialog select{background:#241714;color:#ff6b5b;border:1px solid #63362d;border-radius:5px;padding:8px;font:700 16px Arial}
+#song-dialog #se-rnd{margin-left:auto}

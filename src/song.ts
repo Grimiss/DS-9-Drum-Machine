@@ -1,13 +1,14 @@
 export const meters = ["2/4","3/4","4/4","5/4","6/8","7/8","9/8","12/8"] as const;
 export type Meter = typeof meters[number];
 export const barSteps = (meter: Meter) => {const [n,d]=meter.split("/").map(Number);return n*16/d;};
-export type SongEntry = { id: string; pattern: number; bars: number; meter?: Meter };
+export type SongEntry = { id: string; pattern: number; bars: number; meter?: Meter; instruments?: number[] };
 export type SongData = {
   mode: "PATTERN" | "SONG";
   loop: boolean;
   patternMeters?: Meter[];
   phase?: "CONTINUE" | "RESTART";
   entries: SongEntry[];
+  builder?: "PATTERN" | "INSTRUMENT";
 };
 export const defaultSong = (): SongData => ({
   mode: "PATTERN",
@@ -28,6 +29,7 @@ export function validateSong(value: unknown): SongData {
     throw Error("Invalid song arrangement");
   if(data.patternMeters!==undefined && (!Array.isArray(data.patternMeters)||data.patternMeters.length!==4||data.patternMeters.some(m=>!meters.includes(m)))) throw Error("Invalid pattern meters");
   if(data.phase!==undefined && !["CONTINUE","RESTART"].includes(data.phase)) throw Error("Invalid lane phase");
+  if(data.builder!==undefined && !["PATTERN","INSTRUMENT"].includes(data.builder))throw Error("Invalid builder");
   const ids = new Set<string>();
   for (const e of data.entries) {
     if (
@@ -40,6 +42,7 @@ export function validateSong(value: unknown): SongData {
       e.pattern < 0 ||
       e.pattern > 3 ||
       (e.meter!==undefined && !meters.includes(e.meter)) ||
+      (e.instruments!==undefined && (!Array.isArray(e.instruments)||e.instruments.some(i=>!Number.isInteger(i)||i<0||i>8)||new Set(e.instruments).size!==e.instruments.length)) ||
       !Number.isInteger(e.bars) ||
       e.bars < 1 ||
       e.bars > 64

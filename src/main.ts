@@ -129,6 +129,7 @@ seq.fill.barAt=masterPosition;
 seq.laneTick=tick=>song.data.mode==="SONG"&&song.data.phase==="RESTART"?tick-(song.position(tick)?.entryStart??0):tick;
 function updateBar(tick:number){const p=masterPosition(Math.max(0,tick));if(!p){barDisplay.textContent="END";return;}const beat=Math.floor((Math.max(0,tick)-p.start)/(16/Number(p.meter.split("/")[1])))+1;barDisplay.textContent=`BAR ${String(p.bar).padStart(2,"0")}${song.data.mode==="SONG"?" OF "+song.data.entries.reduce((n,e)=>n+e.bars,0):""} · BEAT ${beat} · ${p.meter} · ${song.data.mode==="SONG"&&song.data.loop?"SONG LOOP":song.data.mode} MODE`;}
 updateBar(0);
+seq.laneEnabled=(tick,i)=>{const entry=song.data.mode==="SONG"?song.position(tick)?.entry:undefined;return !entry?.instruments||entry.instruments.includes(i);};
 seq.patternAtTick = (tick) => {
  const p=song.data.mode==="SONG"?song.position(tick):undefined;
  if(song.data.mode==="SONG"&&!p)return null;
@@ -247,6 +248,8 @@ const mixer = new Mixer({
 });
 const songEditor = new SongEditor({
   song,
+  available: p=>patterns[p].map(l=>l.steps.slice(0,Math.min(l.length,barSteps(song.meter(p)))).some(Boolean)),
+  names: ()=>names,
   playing: () => !!seq.timer,
   selected: () => slot,
   reset: () => seq.stop(),
