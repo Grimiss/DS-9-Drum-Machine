@@ -26,6 +26,7 @@ export class Engine {
     if(this.fxNodes){this.fxNodes.verb.gain.value=this.fx.reverb;this.fxNodes.echo.gain.value=this.fx.delay;}
   }
   customSounds: ({kit:KitId;lane:number;variant:number;sample?:AudioBuffer}|undefined)[][]=Array.from({length:9},()=>[undefined,undefined]);
+  onSoundActivity?: (lane:number,slot:number,delayMs:number)=>void;
   assigned=Array.from({length:9},(_,i)=>[true,slotCount(i)===2]);
   setAssigned(i:number,j:number,on:boolean){this.assigned[i][j]=on;if(!this.assigned[i].every(Boolean))this.setMirror(i,false);}
   secondary=voices.map(v=>({...v}));
@@ -176,6 +177,7 @@ export class Engine {
     else if (i === 8 && v.mode === "analog") g.gain.setValueAtTime(0, time + dur);
     else g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
     const gate=c.createGain();g.connect(gate).connect(output);
+    if(context===this.context&&(v.mode!=="sample"||v.sample))this.onSoundActivity?.(physical,slot,Math.max(0,(time-context.currentTime)*1000));
     if(context===this.context){const config=this.choke[physical][slot];for(const old of this.sounding){if((config.group>0&&old.group===config.group)||(config.self&&old.lane===physical&&old.slot===slot)){old.gain.gain.cancelScheduledValues(time);old.gain.gain.setTargetAtTime(0,time,.0013);this.sounding.delete(old);}}const entry={gain:gate,lane:physical,slot,group:config.group};this.sounding.add(entry);setTimeout(()=>this.sounding.delete(entry),Math.max(0,time-c.currentTime+25)*1000);}
 
     if (context === this.context) {
