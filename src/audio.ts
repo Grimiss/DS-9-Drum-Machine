@@ -8,6 +8,9 @@ export class Engine {
   fx = {compression:.5,reverb:.5,delay:.5};
   fxEnabled={compression:false,reverb:false,delay:false};
   setFXEnabled(key:keyof Engine["fx"],enabled:boolean){this.fxEnabled[key]=enabled;this.setFX(key,this.fx[key]);}
+  motionValues:Record<string,number>={};
+  private motionPrevious=new Set<string>();
+  applyMotion(){const ids=new Set([...this.motionPrevious,...Object.keys(this.motionValues)]);for(const id of ids){const [i,k]=id.split(":");const n=Number(i),v=this.motionValues[id];if(k==="pan"){const p=v===undefined?this.pan[n]:v*2-1;this.soundNodes[n]?.forEach((s,j)=>s.pan.pan.setTargetAtTime(p*(j===1&&this.mirror[n]?-1:1),this.context!.currentTime,.025));}else if(k==="compression"||k==="reverb"||k==="delay"){const base=this.channelFX[n][k];this.setChannelFX(n,k,v??base);this.channelFX[n][k]=base;}}this.motionPrevious=new Set(Object.keys(this.motionValues));}
   pan=Array(9).fill(0) as number[];
   aux=Array.from({length:9},()=>[0,0,0]);
   setPan(i:number,v:number){this.pan[i]=Math.max(-1,Math.min(1,v));const n=this.channelNodes[i];if(n)n.pan.pan.setTargetAtTime(0,this.context!.currentTime,.01);this.soundNodes[i]?.forEach((s,j)=>s.pan.pan.setTargetAtTime(this.pan[i]*(j===1&&this.mirror[i]?-1:1),this.context!.currentTime,.01));}
@@ -133,6 +136,7 @@ export class Engine {
     const accent=state>=3;state=state>=3?state-2:state;if(slotCount(i)===1)state=1;
     if(state===2)v=this.secondary[i];
     const physical=i,slot=state-1;if(!this.assigned[i][slot])return;
+    if(context===this.context){v={...v};for(const k of ["level","tone","tune","decay"] as const){const n=this.motionValues[i+":"+k+":"+slot];if(n!==undefined)v[k]=n;}}
     const custom=this.customSounds[i]?.[slot];
     if(custom?.sample)v={...v,mode:"sample",sample:custom.sample,start:0,end:1,reverse:false};else if(custom)v={...v,mode:"analog"};
     if (v.level <= 0) return;

@@ -804,7 +804,7 @@ click("save", () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob(
-      [JSON.stringify({ version: 2, patterns, arrangement: song.data })],
+      [JSON.stringify({ version: 2, patterns, arrangement: song.data, motion: mixer.motion.state })],
       {
         type: "application/json",
       },
@@ -844,6 +844,7 @@ click("load", () => ($("pattern-file") as HTMLInputElement).click());
     seq.stop();
     if(fileData.version!==2){if(!confirm("Legacy pattern: convert lane order and map alternate hits on single-sound channels to Sound 1? Original file remains unchanged."))return;patterns=p.map((row:any[])=>oldLaneOrder.map((old,i)=>({...row[old],steps:row[old].steps.map((v:number)=>i<6?(v===2?1:v===4?3:v):v)})));}else patterns=p;
     song.data = arrangement;
+    mixer.motion.load(fileData.motion);
     songEditor.refresh();
     render();
   } catch {
