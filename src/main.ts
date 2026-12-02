@@ -96,6 +96,8 @@ const lowerStrip=root.querySelector("footer")!;
 const oldPattern=topControls.querySelector<HTMLElement>(".pattern")!;oldPattern.hidden=true;oldPattern.style.display="none";
 lowerStrip.insertBefore(topControls.querySelector(".tempo")!,lowerStrip.querySelector(".swing"));
 const fillControl=$("fill");topControls.insertBefore($("length"),fillControl);lowerStrip.insertBefore(fillControl,lowerStrip.querySelector(".link"));
+lowerStrip.insertBefore($("slots"),lowerStrip.querySelector(".tempo"));
+const laneClear=document.createElement("button");laneClear.id="lane-clear";laneClear.textContent="CLR";laneClear.title="Clear steps of selected instrument in current pattern";laneClear.onclick=()=>{patterns[slot][selected].steps.fill(0);render();};lowerStrip.insertBefore(laneClear,fillControl.nextSibling);const clearIndicator=document.createElement("output");clearIndicator.id="clear-indicator";clearIndicator.title="Selected instrument for CLR";laneClear.after(clearIndicator);
 audioReset.style.cssText="";modeGroup.append(audioReset);
 let accentMode=false;const accentButton=document.createElement("button");accentButton.id="accent-mode";accentButton.textContent="ACCENT";accentButton.setAttribute("aria-pressed","false");accentButton.onclick=()=>{accentMode=!accentMode;accentButton.setAttribute("aria-pressed",String(accentMode));};modeGroup.append(accentButton);
 const builderButton=document.createElement("button");builderButton.textContent="KIT BUILDER";modeGroup.append(builderButton);
@@ -345,6 +347,7 @@ function renderPatternGrid() {
     );
 }
 function render() {
+  const indicator=document.getElementById("clear-indicator");if(indicator)indicator.textContent=String(selected+1).padStart(2,"0");
   syncMeter();
   $("lanes").innerHTML = patterns[slot]
     .map(
