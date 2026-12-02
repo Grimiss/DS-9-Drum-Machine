@@ -1334,3 +1334,6 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 #song-dialog .se-header strong,#song-dialog .se-header span,#song-dialog .se-header b{align-self:center;line-height:1;margin-top:0;margin-bottom:0}
 #song-dialog .se-header i{display:flex;flex-direction:column;justify-content:center;gap:4px;background:none;transform:none;overflow:visible;width:65px;height:30px}
 #song-dialog .se-header i s{display:block;width:100%;height:6px;border-radius:5px;background:#ed3027;transform:skewX(-20deg)}
+
+/* Shared floating hardware window separation */
+#mixer-dialog,#kit-builder,#song-dialog{border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 14px rgba(220,35,35,.16);}
