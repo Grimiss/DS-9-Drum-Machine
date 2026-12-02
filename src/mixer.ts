@@ -1,107 +1,15 @@
-import type { Voice } from "./state";
-type Param = "level" | "tune" | "decay" | "tone";
-type Options = {
-  names: string[];
-  voices: Voice[];
-  muted: boolean[];
-  solo: boolean[];
-  knob: (
-    container: string,
-    label: string,
-    value: number,
-    change: (n: number) => void,
-    binding: { voice: number; key: Param },
-  ) => void;
-  set: (voice: number, key: Param, value: number) => void;
-  mute: (voice: number) => void;
-  soloToggle: (voice: number) => void;
-  sample: (voice: number, button: HTMLButtonElement) => void;
-};
-export class Mixer {
-  dialog = document.createElement("dialog");
-  constructor(private options: Options) {
-    const d = this.dialog;
-    d.id = "mixer-dialog";
-    d.setAttribute("aria-labelledby", "mixer-title");
-    d.innerHTML =
-      '<div class="window-heading"><strong id="mixer-title">DSM9 · MIXER</strong><button id="mixer-close">CLOSE</button></div><div class="mixer-scroll"><div id="mixer-channels"></div></div><p class="window-help">Mixer and main-lane controls share the same sound settings. Mute overrides solo; multiple solos can be active. AUX 1/2 are reserved for host routing; FX LAB requires integration. SAMPLE opens the file editor.</p>';
-    document.body.append(d);
-    d.querySelector<HTMLElement>("#mixer-close")!.onclick = () => d.close();
-    const channels = d.querySelector("#mixer-channels")!;
-    options.voices.forEach((voice, index) => {
-      const channel = document.createElement("section");
-      channel.className = "mixer-channel";
-      const title = document.createElement("strong");
-      title.textContent = options.names[index];
-      title.dataset.mixerName = String(index);
-      const buttons = document.createElement("div");
-      buttons.className = "mixer-switches";
-      for (const kind of ["mute", "solo"] as const) {
-        const b = document.createElement("button");
-        b.textContent = kind === "mute" ? "M" : "S";
-        b.dataset[kind === "mute" ? "mixerMute" : "mixerSolo"] = String(index);
-        b.setAttribute("aria-label", `${kind} ${options.names[index]}`);
-        b.onclick = () =>
-          kind === "mute" ? options.mute(index) : options.soloToggle(index);
-        buttons.append(b);
-      }
-      const fader = document.createElement("label");
-      fader.className = "mixer-fader";
-      const caption = document.createElement("span");
-      caption.textContent = "LEVEL";
-      const input = document.createElement("input");
-      input.type = "range";
-      input.min = "0";
-      input.max = "1";
-      input.step = ".01";
-      input.value = String(voice.level);
-      input.dataset.controlVoice = String(index);
-      input.dataset.param = "level";
-      input.setAttribute("aria-label", `${options.names[index]} mixer level`);
-      input.oninput = () => options.set(index, "level", Number(input.value));
-      const output = document.createElement("output");
-      output.textContent = `${Math.round(voice.level * 100)}%`;
-      fader.append(caption, input, output);
-      const controls = document.createElement("div");
-      controls.className = "mixer-knobs";
-      controls.id = `mixer-knobs-${index}`;
-      const sample = document.createElement("button");
-      sample.className = "mixer-sample";
-      sample.dataset.mixerSample = String(index);
-      sample.textContent = "SAMPLE";
-      sample.onclick = () => options.sample(index, sample);
-      channel.append(title, buttons, fader, controls, sample);
-      channels.append(channel);
-      for (const key of ["tune", "decay", "tone"] as const)
-        options.knob(
-          controls.id,
-          key.toUpperCase(),
-          voice[key],
-          (n) => options.set(index, key, n),
-          { voice: index, key },
-        );
-    });
-    this.sync();
-  }
-  sync() {
-    this.options.voices.forEach((voice, index) => {
-      const muted = this.dialog.querySelector<HTMLElement>(
-          `[data-mixer-mute="${index}"]`,
-        )!,
-        solo = this.dialog.querySelector<HTMLElement>(
-          `[data-mixer-solo="${index}"]`,
-        )!;
-      muted.classList.toggle("muted", this.options.muted[index]);
-      solo.classList.toggle("soloed", this.options.solo[index]);
-      muted.setAttribute("aria-pressed", String(this.options.muted[index]));
-      solo.setAttribute("aria-pressed", String(this.options.solo[index]));
-      this.dialog
-        .querySelector(`[data-mixer-sample="${index}"]`)
-        ?.classList.toggle("amber", voice.mode === "sample");
-    });
-  }
-  open() {
-    this.sync();
-    if (!this.dialog.open) this.dialog.showModal();
-  }
+import { slotCount, type Voice } from "./state";
+import type { Engine } from "./audio";
+type Param="level"|"tune"|"decay"|"tone";
+type Options={engine:Engine; soundName:(i:number,j:number)=>string;names:string[];voices:Voice[];muted:boolean[];solo:boolean[];knob:(container:string,label:string,value:number,change:(n:number)=>void,binding:{voice:number;key:Param})=>void;set:(i:number,key:Param,v:number)=>void;mute:(i:number)=>void;soloToggle:(i:number)=>void;sample:(i:number,b:HTMLButtonElement)=>void};
+export class Mixer{
+ dialog=document.createElement("dialog");private updates:(()=>void)[]=[];
+ constructor(private o:Options){this.dialog.id="mixer-dialog";this.dialog.innerHTML='<div class="mx-shell"><div class="mx-header"><strong>DSM9 <i>///</i></strong><span>DRUM & SAMPLE MACHINE</span><b>MIXER</b><button id="mixer-close" aria-label="Close mixer">×</button></div><div id="mixer-channels"></div><div class="mx-master"></div></div>';document.body.append(this.dialog);this.dialog.querySelector<HTMLButtonElement>("#mixer-close")!.onclick=()=>this.dialog.close();this.build();}
+ private button(label:string,fn:()=>void){const b=document.createElement("button");b.textContent=label;b.onclick=fn;return b;}
+ private dial(label:string,get:()=>number,set:(v:number)=>void,format=(v:number)=>Math.round(v*100)+"%",toggle?:{get:()=>boolean;set:(v:boolean)=>void}){const wrap=document.createElement("div");wrap.className="mx-dial";const cap=document.createElement("span");cap.textContent=label;const b=this.button("",()=>{});b.className="mx-knob";b.setAttribute("role","slider");b.setAttribute("aria-label",label);b.setAttribute("aria-valuemin","0");b.setAttribute("aria-valuemax","100");const out=document.createElement("output");const sync=()=>{const v=get();b.style.setProperty("--angle",(-135+270*v)+"deg");b.setAttribute("aria-valuenow",String(Math.round(v*100)));out.textContent=format(v);};const update=(v:number)=>{set(Math.max(0,Math.min(1,v)));sync();};b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);const y=e.clientY,v=get();b.onpointermove=p=>update(v+(y-p.clientY)/150);b.onpointerup=b.onpointercancel=()=>{b.onpointermove=null;};};b.onkeydown=e=>{if(["ArrowUp","ArrowRight","ArrowDown","ArrowLeft"].includes(e.key)){e.preventDefault();update(get()+(["ArrowUp","ArrowRight"].includes(e.key)?.02:-.02));}};b.onwheel=e=>{e.preventDefault();e.stopPropagation();update(get()+(e.deltaY<0?.02:-.02));};wrap.append(cap,b,out);if(toggle){const t=this.button("ON",()=>{toggle.set(!toggle.get());refresh();});const refresh=()=>{t.textContent=toggle.get()?"ON":"OFF";t.classList.toggle("lit",toggle.get());};this.updates.push(refresh);wrap.append(t);refresh();}this.updates.push(sync);sync();return wrap;}
+ private build(){this.updates=[];const e=this.o.engine,channels=this.dialog.querySelector("#mixer-channels")!;channels.replaceChildren();const panText=(p:number)=>Math.abs(p)<.005?"C":(p<0?"L":"R")+Math.round(Math.abs(p)*100);
+ this.o.names.forEach((name,i)=>{const ch=document.createElement("section");ch.className="mx-channel "+(slotCount(i)===2?"dual":"single");const title=document.createElement("strong");title.textContent=(i+1)+"  "+name;const display=document.createElement("div");display.className="mx-display";this.updates.push(()=>{display.replaceChildren();for(let j=0;j<slotCount(i);j++){const line=document.createElement("div");line.textContent=(slotCount(i)===2?(j+1)+": ":"")+this.o.soundName(i,j);display.append(line);}});const ms=document.createElement("div");ms.className="mx-ms";for(const kind of ["mute","solo"] as const){const b=this.button(kind==="mute"?"M":"S",()=>kind==="mute"?this.o.mute(i):this.o.soloToggle(i));this.updates.push(()=>{const on=(kind==="mute"?this.o.muted:this.o.solo)[i];b.classList.toggle("lit",on);b.setAttribute("aria-pressed",String(on));});ms.append(b);}const pan=document.createElement("div");pan.className="mx-pan";pan.append(this.dial("PAN",()=> (e.pan[i]+1)/2,v=>{e.setPan(i,v*2-1);this.sync();},v=>panText(v*2-1)));if(slotCount(i)===2){const mir=document.createElement("div");mir.className="mx-mirror";const b=this.button("MIRROR",()=>{e.setMirror(i,!e.mirror[i]);this.sync();});const out=document.createElement("output");this.updates.push(()=>{b.classList.toggle("lit",e.mirror[i]);b.setAttribute("aria-pressed",String(e.mirror[i]));out.textContent=panText(e.pan[i]*(e.mirror[i]?-1:1));});mir.append(b,out);pan.append(mir);}const sends=document.createElement("div");sends.className="mx-three";["AUX1","AUX2","FX LAB"].forEach((label,j)=>sends.append(this.dial(label,()=>e.aux[i][j],v=>e.setAux(i,j,v))));const sounds=document.createElement("div");sounds.className="mx-sounds";for(let j=0;j<slotCount(i);j++){const section=document.createElement("div");section.className="mx-sound";const voice=()=>j?e.secondary[i]:this.o.voices[i];const set=(key:Param,v:number)=>{if(j)voice()[key]=v;else this.o.set(i,key,v);};const f=document.createElement("label");f.className="mx-fader";f.textContent=slotCount(i)===2?String(j+1):"LEVEL";const input=document.createElement("input");input.type="range";input.min="0";input.max="1";input.step=".01";input.setAttribute("aria-label",name+" sound "+(j+1)+" level");input.oninput=()=>set("level",Number(input.value));const out=document.createElement("output");this.updates.push(()=>{input.value=String(voice().level);out.textContent=Math.round(voice().level*100)+"%";});f.append(input,out);const knobs=document.createElement("div");knobs.className="mx-shape";for(const key of ["tune","decay","tone"] as const)knobs.append(this.dial(key.toUpperCase(),()=>voice()[key],v=>set(key,v)));knobs.append(this.dial("DRIVE",()=>e.soundDrive[i][j],v=>e.setSoundDrive(i,j,v)));section.append(f,knobs);sounds.append(section);}const fx=document.createElement("div");fx.className="mx-three mx-effects";for(const key of ["compression","reverb","delay"] as const)fx.append(this.dial(key==="compression"?"COMP":key.toUpperCase(),()=>e.channelFX[i][key],v=>e.setChannelFX(i,key,v),undefined,{get:()=>e.channelFXEnabled[i][key],set:v=>e.setChannelFXEnabled(i,key,v)}));ch.append(title,display,ms,pan,sends,sounds,fx);channels.append(ch);});
+ const master=this.dialog.querySelector(".mx-master")!;master.replaceChildren();const title=document.createElement("strong");title.textContent="MASTER EFFECTS";master.append(title);for(const key of ["compression","reverb","delay"] as const)master.append(this.dial(key.toUpperCase(),()=>e.fx[key],v=>e.setFX(key,v)));master.append(this.dial("MASTER LEVEL",()=>e.masterLevel,v=>e.setMasterLevel(v),v=>v===0?"−∞ dB":(20*Math.log10(v/.45)).toFixed(1)+" dB"));this.sync();}
+ sync(){this.updates.forEach(fn=>fn());}
+ open(){this.sync();if(!this.dialog.open)this.dialog.showModal();}
 }

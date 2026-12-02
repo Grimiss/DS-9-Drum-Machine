@@ -8,7 +8,7 @@ export class Engine {
   fx = {compression:.55,reverb:.16,delay:.08};
   pan=Array(9).fill(0) as number[];
   aux=Array.from({length:9},()=>[0,0,0]);
-  setPan(i:number,v:number){this.pan[i]=Math.max(-1,Math.min(1,v));const n=this.channelNodes[i];if(n)n.pan.pan.setTargetAtTime(this.pan[i],this.context!.currentTime,.01);}
+  setPan(i:number,v:number){this.pan[i]=Math.max(-1,Math.min(1,v));const n=this.channelNodes[i];if(n)n.pan.pan.setTargetAtTime(0,this.context!.currentTime,.01);this.soundNodes[i]?.forEach((s,j)=>s.pan.pan.setTargetAtTime(this.pan[i]*(j===1&&this.mirror[i]?-1:1),this.context!.currentTime,.01));}
   setAux(i:number,k:number,v:number){this.aux[i][k]=Math.max(0,Math.min(1,v));}
   channelFX = Array.from({length:9},()=>({compression:0.25,drive:0,reverb:0,delay:0}));
   channelFXEnabled = Array.from({length:9},()=>({compression:true,drive:true,reverb:true,delay:true}));
@@ -27,6 +27,12 @@ export class Engine {
   }
   customSounds: ({kit:KitId;lane:number;variant:number;sample?:AudioBuffer}|undefined)[][]=Array.from({length:9},()=>[undefined,undefined]);
   secondary=voices.map(v=>({...v}));
+  masterLevel=.45;
+  private outputGain?:GainNode;
+  private soundNodes:{input:GainNode;pan:StereoPannerNode;drive:WaveShaperNode}[][]=[];
+  setMasterLevel(v:number){this.masterLevel=v;if(this.outputGain)this.outputGain.gain.setTargetAtTime(v,this.context!.currentTime,.01);}
+  setMirror(i:number,v:boolean){this.mirror[i]=v;this.setPan(i,this.pan[i]);}
+  setSoundDrive(i:number,j:number,v:number){this.soundDrive[i][j]=v;const n=this.soundNodes[i]?.[j];if(!n)return;if(!v){n.drive.curve=null;return;}const curve=new Float32Array(1024),k=1+v*12;for(let x=0;x<curve.length;x++)curve[x]=Math.tanh(k*(x*2/1023-1))/Math.tanh(k);n.drive.curve=curve;}
   mirror=Array(9).fill(false) as boolean[];
   soundDrive=Array.from({length:9},()=>[0,0]);
   choke = Array.from({length:9},(_,i)=>Array.from({length:2},()=>({group:i===2||i===3?1:0,self:false})));
@@ -78,7 +84,7 @@ export class Engine {
     this.silence();
     const old=this.context;
     this.context=undefined;this.master=undefined;this.hat=undefined;
-    this.trackBuses=[];this.channelNodes=[];this.fxInputs=undefined;this.fxNodes=undefined;
+    this.trackBuses=[];this.channelNodes=[];this.soundNodes=[];this.outputGain=undefined;this.fxInputs=undefined;this.fxNodes=undefined;
     // Request closure before creating the replacement within the same user gesture.
     const closing=old && old.state!=="closed" ? old.close().catch(()=>{}) : Promise.resolve();
     await Promise.all([closing,this.unlock()]);
@@ -90,7 +96,7 @@ export class Engine {
       this.master.threshold.value = -12;
       this.master.ratio.value = 8;
       const gain = this.context.createGain();
-      gain.gain.value = 0.45;
+      gain.gain.value = this.masterLevel;this.outputGain=gain;
       const c=this.context, dry=c.createGain(),verb=c.createGain(),echo=c.createGain(),conv=c.createConvolver(),delay=c.createDelay(2),feedback=c.createGain(),damp=c.createBiquadFilter();
       const ir=c.createBuffer(2,Math.floor(c.sampleRate*2.8),c.sampleRate);
       for(let ch=0;ch<2;ch++){const a=ir.getChannelData(ch);for(let n=0;n<a.length;n++)a[n]=(Math.random()*2-1)*Math.exp(-n/(c.sampleRate*.48))*.25;}
@@ -105,7 +111,7 @@ export class Engine {
           this.trackAudible[i] ? 1 : 0,
           this.context!.currentTime,
         );
-        const c=this.context!,comp=c.createDynamicsCompressor(),verb=c.createGain(),echo=c.createGain();comp.attack.value=.003;comp.release.value=.12;const pan=c.createStereoPanner(),drive=c.createWaveShaper();pan.pan.value=this.pan[i];drive.oversample="2x";bus.connect(drive).connect(comp).connect(pan);pan.connect(this.master!);pan.connect(verb).connect(this.fxInputs!.verb);pan.connect(echo).connect(this.fxInputs!.echo);this.channelNodes[i]={comp,verb,echo,pan,drive};for(const k of ["compression","drive","reverb","delay"] as const)this.setChannelFX(i,k,this.channelFX[i][k]);
+        const c=this.context!,comp=c.createDynamicsCompressor(),verb=c.createGain(),echo=c.createGain();comp.attack.value=.003;comp.release.value=.12;const pan=c.createStereoPanner(),drive=c.createWaveShaper();pan.pan.value=0;drive.oversample="2x";bus.connect(drive).connect(comp).connect(pan);pan.connect(this.master!);pan.connect(verb).connect(this.fxInputs!.verb);pan.connect(echo).connect(this.fxInputs!.echo);this.channelNodes[i]={comp,verb,echo,pan,drive};for(const k of ["compression","reverb","delay"] as const)this.setChannelFX(i,k,this.channelFX[i][k]);this.soundNodes[i]=Array.from({length:slotCount(i)},(_,j)=>{const input=c.createGain(),p=c.createStereoPanner(),d=c.createWaveShaper();p.pan.value=this.pan[i]*(j===1&&this.mirror[i]?-1:1);d.oversample="2x";input.connect(d).connect(p).connect(bus);return {input,pan:p,drive:d};});this.soundNodes[i].forEach((_,j)=>this.setSoundDrive(i,j,this.soundDrive[i][j]));
         return bus;
       });
     await this.context.resume();
@@ -136,7 +142,7 @@ export class Engine {
         ...v,
         level: v.level,
       };
-      output = this.trackBuses[i];
+      output = this.soundNodes[i]?.[slot]?.input??this.trackBuses[i];
     }
     if(accent)v={...v,level:v.level*1.45};
     const lane=custom?.lane??i;
