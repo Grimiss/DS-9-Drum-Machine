@@ -1100,3 +1100,46 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 .machine .mode-group button,.machine .lane-actions button,.machine footer button,.machine .kit-arrow,.machine #length,.machine .track-switches button{background:linear-gradient(#3c3934,#24221f 70%,#171614);border:1px solid #0b0b0b;border-radius:5px;box-shadow:0 2px 3px #000,inset 0 1px 2px #ffffff22;color:#e8dcc0}
 .machine footer button.active,.machine footer button.amber,.machine footer #fill,.machine #length.amber,.machine .track-switches .mute.engaged{background:radial-gradient(ellipse at 50% 30%,#f64a3b,#a91813 75%);color:#fff1d4}
 .machine .track-switches .solo.engaged{background:radial-gradient(#ffe49b,#c28a24);color:#211709}
+
+.machine{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.16' d='M0 0h180v180H0z'/%3E%3C/svg%3E");background-image:linear-gradient(145deg,#39363255,transparent 55%),var(--grain),linear-gradient(145deg,#292825,#1c1b19 65%,#171614);box-shadow:inset 1px 1px 3px #77706455,inset -2px -2px 6px #000,0 8px 18px #000}
+.machine>header{gap:30px;border:0;justify-content:space-between}
+.machine>header .main-stripes.long{flex:0 0 390px;margin-left:20px}
+.machine .main-description{margin-left:12px}
+.machine .top-controls{top:86px;height:65px;grid-template-columns: minmax(0,1.7fr) minmax(0,1fr) 225px 125px;gap:18px}
+.machine .mode-group button{font-size:14px;height:40px}
+.machine .kit-bank select{max-width:245px}
+.machine .pattern-meter{display:grid;grid-template-columns:1fr;gap:3px;justify-items:center;padding:0!important;font-size:12px}
+.machine #pattern-meter{display:none!important}
+.machine .meter-buttons{display:flex;gap:7px}
+.machine .meter-buttons button{width:55px;height:28px;padding:0;font:700 14px Arial;background:linear-gradient(145deg,#45433e,#292826 42%,#1d1d1c);border:1px solid #080808;border-radius:5px;box-shadow:0 0 0 2px #080808,inset 1px 1px 1px #77716a66,inset -1px -2px 2px #0009,0 3px 3px #000;color:#e9d4af}
+.machine .meter-buttons button.lit{background:radial-gradient(ellipse at 45% 35%,#ff7965,#e12c23 45%,#89110d);color:#fff3dc}
+.machine .master-bar-display{font-size:11px;text-align:center;line-height:13px}
+.machine #length{white-space:nowrap;font-size:14px}.machine #length br{display:none}.machine #length br:after{content:" "}
+.machine .steps,.machine .step-numbers{grid-template-columns:repeat(var(--meter-steps,16),minmax(0,1fr))}
+.machine .step[hidden],.machine .step-numbers span[hidden]{display:none!important}
+.machine .lane .step{background:linear-gradient(145deg,#45433e,#292826 42%,#1d1d1c);box-shadow:0 0 0 2px #080808,inset 1px 1px 1px #77716a66,inset -1px -2px 2px #0009,0 3px 3px #000}
+.machine .lane .name{font-weight:500!important}
+.machine .lane-actions button{font-size:14px}
+.machine .lane .length{background:radial-gradient(ellipse at bottom,#460b08,#080303 75%);border:1px solid #40382f;box-shadow:inset 0 3px 7px #000;color:#ff4538;font:21px Consolas,monospace}
+.machine .track-switches button,.machine footer button,.machine .mode-group button,.machine .lane-actions button{border:1px solid #080808;border-radius:5px;box-shadow:0 0 0 3px #080808,inset 1px 1px 1px #77716a66,inset -1px -2px 2px #0009,0 3px 3px #000}
+.machine .knob-wrap .knob{border:0;border-radius:50%;background:radial-gradient(circle at 35% 22%,#4a4843,#292824 55%,#171715 74%,transparent 76%),repeating-conic-gradient(from 2deg,#111 0deg 5deg,#44413b 5deg 8deg,#171715 8deg 12deg);box-shadow:0 0 0 3px #090909,0 1px 0 4px #3a342a,2px 5px 5px #000b,inset 1px 1px 2px #b8aa8a38,inset -2px -2px 3px #000}
+.machine .knob-wrap .knob:before{display:none}
+.machine .knob-wrap .knob i{background:#fff8e9;box-shadow:0 0 1px #fff}
+.machine footer{display:grid;grid-template-columns:250px 205px 105px 65px 100px 100px 120px 1fr;gap:18px;align-items:center;justify-items:center}
+.machine footer>.transport{width:100%;height:72px;justify-content:space-between}
+.machine footer #pause:before{display:none!important}
+.machine footer>#slots{width:100%;height:72px;align-items:center;justify-content:center;padding-top:16px}
+.machine footer>#slots button{height:46px}
+.machine footer>.tempo{width:100%;height:72px;justify-content:center}
+.machine footer #tempo-knob,.machine footer>.swing{position:static;width:65px;height:72px;margin:0;padding:0;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.machine footer #tempo-knob .knob-wrap,.machine footer .swing .knob-wrap{position:relative;width:65px;height:54px;margin:0;display:grid;place-items:center}
+.machine footer #tempo-knob .knob,.machine footer .swing .knob{width:46px;height:46px;position:relative;inset:auto}
+.machine footer #tempo-knob{padding-top:12px}
+.machine footer>.swing label{font-size:13px;margin:0}
+.machine footer>#reset{width:100px;height:52px;background:linear-gradient(145deg,#45433e,#292826 42%,#1d1d1c);box-shadow:0 0 0 3px #080808,inset 1px 1px 1px #77716a66,inset -1px -2px 2px #0009,0 3px 3px #000}
+.machine footer .files{justify-self:end;grid-template-columns:110px 110px;gap:6px;margin:0}
+.machine footer .files button{height:30px}
+.machine .trigger-bank{border:0;box-shadow:inset 0 2px 5px #0009;grid-template-columns:155px repeat(9,minmax(0,1fr));gap:10px}
+.machine .pad-brand span{width:125px}
+.machine .pad-name{font-size:12px;line-height:1.2;white-space:normal;overflow:visible;text-overflow:clip}
+.machine .trigger-pad{height:116px;box-shadow:0 0 0 3px #080808,0 0 0 4px #4b463d,inset 2px 2px 2px #ffffff18,inset -2px -3px 4px #0009,0 6px 6px #000}

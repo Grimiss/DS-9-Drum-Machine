@@ -26,7 +26,7 @@ root.innerHTML = `<div class="machine"><header><div class="ga-logo"><svg viewBox
   .map(([id, k]) => `<option value="${id}">${k.label}</option>`)
   .join(
     "",
-  )}</select></div></header><section class="sequencer"><div class="numbers"><span aria-hidden="true"></span><span>INSTRUMENT</span><div class="lane-parameter-head"><span>LEVEL</span><span>TUNE</span><span>DECAY</span><span>TONE</span></div><span class="sample-column-heading" hidden>SAMPLE</span><div class="step-numbers">${Array.from({ length: 16 }, (_, i) => `<span>${i + 1}</span>`).join("")}</div><span>LEN</span></div><div id="lanes"></div><div class="legend"><b class="key"></b> = OFF <b class="key amber"></b> = SOUND B <b class="key red"></b> = SOUND A <b class="key alt"></b> = ACCENT<span id="track-status" role="status" aria-live="polite">Sound assignments: KIT BUILDER</span></div></section><section class="editor"><div class="voice-heading"><button id="prev">◀︎</button><div class="display" id="voice-name"></div><button id="next">▶︎</button></div><div class="modes"><button id="analog">ANALOG</button><button id="sample">SAMPLE</button><button id="sample-preview">PREVIEW</button><button id="load-sample">LOAD</button></div><div class="hat-controls"><fieldset><legend>HI-HAT MODE</legend><button id="closed">CLOSED</button><button id="open">OPEN</button></fieldset><fieldset><legend>CHOKE</legend><button class="amber" disabled title="Closed hi-hats always choke open hats">OH → CH</button></fieldset></div><fieldset class="sample-edit"><legend>SAMPLE EDIT</legend><canvas id="wave" width="310" height="80"></canvas><button id="trim">TRIM</button><button id="reverse">REV</button><div class="knobs" id="sample-knobs"></div></fieldset><div id="notice" role="status">SELECT A VOICE • CLICK ITS NAME TO AUDITION</div></section><footer><div class="transport"><button id="play" class="green">▶︎</button><button id="stop">■</button><button id="record" title="Arm quantized live pad recording" aria-pressed="false">●</button><button id="pause" aria-label="Pause"><span class="main-pause"></span></button></div><div class="tempo"><label>TEMPO</label><div><button id="slower">◀︎</button><input id="bpm" class="display" type="number" min="30" max="300" value="120.0"><button id="faster">▶︎</button></div></div><div id="tempo-knob"></div><div class="swing"><label>SWING</label><div id="swing-knob"></div></div><div class="pattern"><label>PATTERN</label><div><button id="pattern-prev">◀︎</button><span class="display" id="pattern-name">A</span><button id="pattern-next">▶︎</button></div></div><div id="slots" aria-label="Pattern">${["A", "B", "C", "D"].map((n, i) => `<button data-slot="${i}">${n}</button>`).join("")}</div><button id="length">SET<br>LENGTH</button><div class="link"><span>○ LINK SPS-9000</span><div><button disabled title="Future GMC integration">LAYER</button><button disabled title="Future GMC integration">REPLACE</button></div></div><button id="reset">RESET<br>ALL</button><div class="files"><button id="load">LOAD</button><button id="save">SAVE</button><button id="copy">COPY</button><button id="paste">PASTE</button></div><button id="clear">CLEAR</button></footer><section class="trigger-bank"><div class="pad-brand">TRIGGER PADS<span></span></div>${names.map((name,i)=>`<div class="pad-unit"><button class="trigger-pad" data-pad="${i}" aria-label="Trigger ${name}"><span class="pad-number">${i+1}</span><span class="pad-name">${["KICK","SNARE","CHH","OHH","CLAP","CLAVES","LOW / HIGH TOM","PERC 1 / PERC 2","CYM 1 / CYM 2"][i]}</span></button></div>`).join("")}</section></div><input id="sample-file" type="file" accept="audio/wav,audio/*" hidden><input id="pattern-file" type="file" accept="application/json" hidden>`;
+  )}</select></div></header><section class="sequencer"><div class="numbers"><span aria-hidden="true"></span><span>INSTRUMENT</span><div class="lane-parameter-head"><span>LEVEL</span><span>TUNE</span><span>DECAY</span><span>TONE</span></div><span class="sample-column-heading" hidden>SAMPLE</span><div class="step-numbers">${Array.from({ length: 16 }, (_, i) => `<span>${i + 1}</span>`).join("")}</div><span>LEN</span></div><div id="lanes"></div><div class="legend"><b class="key"></b> = OFF <b class="key amber"></b> = SOUND B <b class="key red"></b> = SOUND A <b class="key alt"></b> = ACCENT<span id="track-status" role="status" aria-live="polite">Sound assignments: KIT BUILDER</span></div></section><section class="editor"><div class="voice-heading"><button id="prev">◀︎</button><div class="display" id="voice-name"></div><button id="next">▶︎</button></div><div class="modes"><button id="analog">ANALOG</button><button id="sample">SAMPLE</button><button id="sample-preview">PREVIEW</button><button id="load-sample">LOAD</button></div><div class="hat-controls"><fieldset><legend>HI-HAT MODE</legend><button id="closed">CLOSED</button><button id="open">OPEN</button></fieldset><fieldset><legend>CHOKE</legend><button class="amber" disabled title="Closed hi-hats always choke open hats">OH → CH</button></fieldset></div><fieldset class="sample-edit"><legend>SAMPLE EDIT</legend><canvas id="wave" width="310" height="80"></canvas><button id="trim">TRIM</button><button id="reverse">REV</button><div class="knobs" id="sample-knobs"></div></fieldset><div id="notice" role="status">SELECT A VOICE • CLICK ITS NAME TO AUDITION</div></section><footer><div class="transport"><button id="play" class="green">▶︎</button><button id="stop">■</button><button id="record" title="Arm quantized live pad recording" aria-pressed="false">●</button><button id="pause" aria-label="Pause"><span class="main-pause"></span></button></div><div class="tempo"><label>TEMPO</label><div><button id="slower">◀︎</button><input id="bpm" class="display" type="number" min="30" max="300" value="120.0"><button id="faster">▶︎</button></div></div><div id="tempo-knob"></div><div class="swing"><label>SWING</label><div id="swing-knob"></div></div><div class="pattern"><label>PATTERN</label><div><button id="pattern-prev">◀︎</button><span class="display" id="pattern-name">A</span><button id="pattern-next">▶︎</button></div></div><div id="slots" aria-label="Pattern">${["A", "B", "C", "D"].map((n, i) => `<button data-slot="${i}">${n}</button>`).join("")}</div><button id="length">SET LENGTH</button><div class="link"><span>○ LINK SPS-9000</span><div><button disabled title="Future GMC integration">LAYER</button><button disabled title="Future GMC integration">REPLACE</button></div></div><button id="reset">RESET<br>ALL</button><div class="files"><button id="load">LOAD</button><button id="save">SAVE</button><button id="copy">COPY</button><button id="paste">PASTE</button></div><button id="clear">CLEAR</button></footer><section class="trigger-bank"><div class="pad-brand">TRIGGER PADS<span></span></div>${names.map((name,i)=>`<div class="pad-unit"><button class="trigger-pad" data-pad="${i}" aria-label="Trigger ${name}"><span class="pad-number">${i+1}</span><span class="pad-name">${["KICK","SNARE","CHH","OHH","CLAP","CLAVES","LOW / HIGH TOM","PERC 1 / PERC 2","CYM 1 / CYM 2"][i]}</span></button></div>`).join("")}</section></div><input id="sample-file" type="file" accept="audio/wav,audio/*" hidden><input id="pattern-file" type="file" accept="application/json" hidden>`;
 const $ = (id: string) => document.getElementById(id)!;
 const click = (id: string, fn: () => void) =>
   $(id).addEventListener("click", fn);
@@ -93,12 +93,12 @@ numbers.insertBefore(
 const actionHead=document.createElement("span");actionHead.className="lane-action-head";numbers.insertBefore(actionHead,numbers.querySelector(".lane-parameter-head"));
 const song = new SongState();
 const meterSelect=document.createElement("select");meterSelect.id="pattern-meter";meterSelect.title="Saved pattern time signature";meterSelect.setAttribute("aria-label","Pattern time signature");for(const meter of meters)meterSelect.append(new Option(meter,meter));
-const meterLabel=document.createElement("label");meterLabel.className="pattern-meter";meterLabel.append("TIME SIG ",meterSelect);topControls.insertBefore(meterLabel,$("fill"));
+const meterLabel=document.createElement("label");meterLabel.className="pattern-meter";meterLabel.append("TIME SIG ",meterSelect);meterSelect.hidden=true;const meterButtons=document.createElement("div");meterButtons.className="meter-buttons";for(const meter of ["4/4","3/4","7/8"] as const){const button=document.createElement("button");button.textContent=meter;button.dataset.meter=meter;button.onclick=()=>{meterSelect.value=meter;meterSelect.dispatchEvent(new Event("change"));};meterButtons.append(button);}meterLabel.append(meterButtons);topControls.insertBefore(meterLabel,$("fill"));
 const lowerStrip=root.querySelector("footer")!;
 const oldPattern=topControls.querySelector<HTMLElement>(".pattern")!;oldPattern.hidden=true;oldPattern.style.display="none";
 lowerStrip.insertBefore(topControls.querySelector(".tempo")!,lowerStrip.querySelector(".swing"));
 const fillControl=$("fill");topControls.insertBefore($("length"),fillControl);lowerStrip.insertBefore(fillControl,lowerStrip.querySelector(".link"));
-lowerStrip.insertBefore($("slots"),lowerStrip.querySelector(".tempo"));
+lowerStrip.insertBefore($("slots"),lowerStrip.querySelector(".tempo"));lowerStrip.insertBefore($("tempo-knob"),lowerStrip.querySelector(".swing"));
 const laneClear=document.createElement("button");laneClear.id="lane-clear";laneClear.textContent="CLR";laneClear.title="Clear steps of selected instrument in current pattern";laneClear.onclick=()=>{patterns[slot][selected].steps.fill(0);render();};lowerStrip.insertBefore(laneClear,fillControl.nextSibling);const clearIndicator=document.createElement("output");clearIndicator.id="clear-indicator";clearIndicator.title="Selected instrument for CLR";laneClear.after(clearIndicator);
 audioReset.style.cssText="";modeGroup.append(audioReset);
 let accentMode=false;const accentButton=document.createElement("button");accentButton.id="accent-mode";accentButton.textContent="ACCENT";accentButton.setAttribute("aria-pressed","false");accentButton.onclick=()=>{accentMode=!accentMode;accentButton.setAttribute("aria-pressed",String(accentMode));};modeGroup.append(accentButton);
@@ -113,8 +113,8 @@ window.addEventListener("resize",abbreviatePadNames);
 const kitBuilder=new KitBuilder(builder,engine,voices,names,()=>{refreshPadNames();root.querySelectorAll<HTMLElement>(".pad-name").forEach(l=>delete l.dataset.fullName);abbreviatePadNames();render();controls();},padSampleNames);
 builderButton.onclick=()=>kitBuilder.open();
 window.setTimeout(()=>void kitBuilder.restoreDefault().catch(console.warn),0);
-meterSelect.onchange=()=>{if(seq.timer){meterSelect.value=song.meter(slot);return;}seq.stop();(song.data.patternMeters??=["4/4","4/4","4/4","4/4"])[slot]=meterSelect.value as Meter;songEditor.refresh();};
-function syncMeter(){meterSelect.value=song.meter(slot);meterSelect.disabled=!!seq.timer;updateBar(Math.max(0,lastVisualTick));}
+meterSelect.onchange=()=>{const previous=barSteps(song.meter(slot));const meter=meterSelect.value as Meter;if(!meters.includes(meter))return;seq.stop();(song.data.patternMeters??=["4/4","4/4","4/4","4/4"])[slot]=meter;const count=Math.min(16,barSteps(meter));for(const lane of patterns[slot])if(lane.length===Math.min(16,previous))lane.length=count;songEditor.refresh();render();};
+function syncMeter(){meterSelect.value=song.meter(slot);meterSelect.disabled=false;const count=Math.min(16,barSteps(song.meter(slot)));root.style.setProperty("--meter-steps",String(count));root.querySelectorAll<HTMLElement>(".step-numbers span").forEach((el,i)=>el.hidden=i>=count);root.querySelectorAll<HTMLElement>(".step").forEach(el=>el.hidden=Number(el.dataset.step)>=count);meterButtons.querySelectorAll("button").forEach(el=>{el.classList.toggle("lit",el.dataset.meter===song.meter(slot));el.setAttribute("aria-pressed",String(el.dataset.meter===song.meter(slot)));});updateBar(Math.max(0,lastVisualTick));}
 
 const barDisplay=document.createElement("output");barDisplay.className="master-bar-display";barDisplay.setAttribute("aria-label","Master bar and beat");meterLabel.append(barDisplay);
 function masterPosition(tick:number){if(song.data.mode==="SONG"){const p=song.position(tick);return p?{start:p.barStart,length:barSteps(p.meter),meter:p.meter,bar:p.globalBar}:undefined;}const meter=song.meter(slot),length=barSteps(meter);return {start:Math.floor(tick/length)*length,length,meter,bar:Math.floor(tick/length)+1};}
@@ -124,10 +124,10 @@ function updateBar(tick:number){const p=masterPosition(Math.max(0,tick));if(!p){
 updateBar(0);
 seq.patternAtTick = (tick) =>
   song.data.mode === "PATTERN"
-    ? patterns[slot]
+    ? patterns[slot].map(l=>({...l,length:Math.min(l.length,barSteps(song.meter(slot)))}))
     : (() => {
         const p = song.position(tick);
-        return p ? patterns[p.entry.pattern] : null;
+        return p ? patterns[p.entry.pattern].map(l=>({...l,length:Math.min(l.length,barSteps(p.meter))})) : null;
       })();
 let sampleReturn: HTMLElement | undefined;
 let lastVisualTick = -1;
@@ -313,6 +313,7 @@ $("kit").addEventListener("change", () => {
   $("kit").title = $("notice").textContent!;
 });
 function renderPatternGrid() {
+  syncMeter();
   patterns[slot].forEach((lane, index) => {
     const row = $("lanes").children[index] as HTMLElement;
     row.querySelector("[data-length]")!.textContent = String(lane.length);
@@ -348,7 +349,8 @@ function render() {
         row.querySelector(".track-knobs"),
       ),
     );
-  $("lanes").querySelectorAll<HTMLElement>(".lane").forEach((row,i)=>{row.insertBefore(row.querySelector(".lane-actions")!,row.querySelector(".track-knobs"));row.querySelector<HTMLButtonElement>("[data-all]")!.onclick=()=>{const l=patterns[slot][i];for(let n=0;n<l.length;n++)l.steps[n]=engine.assigned[i][0]?1:2;renderPatternGrid();};row.querySelector<HTMLButtonElement>("[data-clr]")!.onclick=()=>{patterns[slot][i].steps.fill(0);renderPatternGrid();};});
+  $("lanes").querySelectorAll<HTMLElement>(".lane").forEach((row,i)=>{row.insertBefore(row.querySelector(".lane-actions")!,row.querySelector(".track-knobs"));row.querySelector<HTMLButtonElement>("[data-all]")!.onclick=()=>{const l=patterns[slot][i];for(let n=0;n<Math.min(l.length,barSteps(song.meter(slot)));n++)l.steps[n]=engine.assigned[i][0]?1:engine.assigned[i][1]?2:0;renderPatternGrid();};row.querySelector<HTMLButtonElement>("[data-clr]")!.onclick=()=>{patterns[slot][i].steps.fill(0);renderPatternGrid();};});
+  syncMeter();
   for (let i = 0; i < voices.length; i++)
     for (const key of voiceParams)
       knob(
@@ -575,7 +577,7 @@ root.addEventListener("click", async (e) => {
   }
   if (d.length !== undefined) {
     const l = patterns[slot][+d.length];
-    l.length = (l.length % 16) + 1;
+    l.length = (l.length % Math.min(16,barSteps(song.meter(slot)))) + 1;
     render();
   }
   if (d.slot !== undefined) {
@@ -588,7 +590,7 @@ $("lanes").addEventListener("contextmenu", (e) => {
   if (b) {
     e.preventDefault();
     const l = patterns[slot][+b.dataset.length!];
-    l.length = ((l.length + 14) % 16) + 1;
+    const max=Math.min(16,barSteps(song.meter(slot)));l.length=((Math.min(l.length,max)+max-2)%max)+1;
     render();
   }
 });
