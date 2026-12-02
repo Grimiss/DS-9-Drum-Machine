@@ -26,12 +26,14 @@ export class Engine {
     if(this.fxNodes){this.fxNodes.verb.gain.value=this.fx.reverb;this.fxNodes.echo.gain.value=this.fx.delay;}
   }
   customSounds: ({kit:KitId;lane:number;variant:number;sample?:AudioBuffer}|undefined)[][]=Array.from({length:9},()=>[undefined,undefined]);
+  assigned=Array.from({length:9},(_,i)=>[true,slotCount(i)===2]);
+  setAssigned(i:number,j:number,on:boolean){this.assigned[i][j]=on;if(!this.assigned[i].every(Boolean))this.setMirror(i,false);}
   secondary=voices.map(v=>({...v}));
   masterLevel=.45;
   private outputGain?:GainNode;
   private soundNodes:{input:GainNode;pan:StereoPannerNode;drive:WaveShaperNode}[][]=[];
   setMasterLevel(v:number){this.masterLevel=v;if(this.outputGain)this.outputGain.gain.setTargetAtTime(v,this.context!.currentTime,.01);}
-  setMirror(i:number,v:boolean){this.mirror[i]=v;this.setPan(i,this.pan[i]);}
+  setMirror(i:number,v:boolean){this.mirror[i]=v&&slotCount(i)===2&&this.assigned[i].every(Boolean);this.setPan(i,this.pan[i]);}
   setSoundDrive(i:number,j:number,v:number){this.soundDrive[i][j]=v;const n=this.soundNodes[i]?.[j];if(!n)return;if(!v){n.drive.curve=null;return;}const curve=new Float32Array(1024),k=1+v*12;for(let x=0;x<curve.length;x++)curve[x]=Math.tanh(k*(x*2/1023-1))/Math.tanh(k);n.drive.curve=curve;}
   mirror=Array(9).fill(false) as boolean[];
   soundDrive=Array.from({length:9},()=>[0,0]);
@@ -127,7 +129,7 @@ export class Engine {
     if(!state)return;
     const accent=state>=3;state=state>=3?state-2:state;if(slotCount(i)===1)state=1;
     if(state===2)v=this.secondary[i];
-    const physical=i,slot=state-1;
+    const physical=i,slot=state-1;if(!this.assigned[i][slot])return;
     const custom=this.customSounds[i]?.[slot];
     if(custom?.sample)v={...v,mode:"sample",sample:custom.sample,start:0,end:1,reverse:false};else if(custom)v={...v,mode:"analog"};
     if (v.level <= 0) return;

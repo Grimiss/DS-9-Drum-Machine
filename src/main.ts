@@ -39,7 +39,7 @@ click("record", () => {
 });
 async function hitPad(pad: HTMLElement, openHat = false) {
   const lane = Number(pad.dataset.pad);
-  const state = openHat && slotCount(lane)===2 ? 2 : 1;
+  const state = engine.assigned[lane][1]&&(openHat||!engine.assigned[lane][0]) ? 2 : 1;
   pad.classList.add("hit");
   setTimeout(()=>pad.classList.remove("hit"),120);
   await engine.unlock();
@@ -104,12 +104,12 @@ let accentMode=false;const accentButton=document.createElement("button");accentB
 const builderButton=document.createElement("button");builderButton.textContent="KIT BUILDER";modeGroup.append(builderButton);
 const builder=document.createElement("dialog");builder.id="kit-builder";builder.innerHTML=`<div class="window-heading"><strong>DSM9 · KIT BUILDER</strong><button id="kit-builder-close">CLOSE</button></div><p>Assign any factory voice or import an audio file for each sound slot. Shift-click a trigger pad to audition B.</p><div id="kit-builder-rows"></div>`;document.body.append(builder);builder.querySelector<HTMLButtonElement>("#kit-builder-close")!.onclick=()=>builder.close();
 const padSampleNames=new Map<string,string>();
-function refreshPadNames(){names.forEach((name,lane)=>{const label=root.querySelector<HTMLElement>(`.trigger-pad[data-pad="${lane}"] .pad-name`);if(!label)return;const short=["KICK","SNARE","CHH","OHH","CLAP","CLAVES","TOM","PERC","CYM"];label.textContent=Array.from({length:slotCount(lane)},(_,slot)=>slot).map(slot=>{const sound=engine.customSounds[lane][slot];return sound?.sample?(padSampleNames.get(lane+":"+slot)??"SAMPLE"):sound?short[sound.lane]+" "+sound.kit.toUpperCase():lane===6?(slot?"HIGH TOM":"LOW TOM"):short[lane]+(slotCount(lane)===1?"":" "+(slot+1));}).join(" / ");});}
+function refreshPadNames(){names.forEach((name,lane)=>{const label=root.querySelector<HTMLElement>(`.trigger-pad[data-pad="${lane}"] .pad-name`);if(!label)return;const short=["KICK","SNARE","CHH","OHH","CLAP","CLAVES","TOM","PERC","CYM"];label.textContent=Array.from({length:slotCount(lane)},(_,slot)=>slot).filter(slot=>engine.assigned[lane][slot]).map(slot=>{const sound=engine.customSounds[lane][slot];return sound?.sample?(padSampleNames.get(lane+":"+slot)??"SAMPLE"):sound?short[sound.lane]+" "+sound.kit.toUpperCase():lane===6?(slot?"HIGH TOM":"LOW TOM"):short[lane]+(slotCount(lane)===1?"":" "+(slot+1));}).join(" / ");});}
 function abbreviatePadNames(){root.querySelectorAll<HTMLElement>(".pad-name").forEach(label=>{const full=label.dataset.fullName??label.textContent??"";label.dataset.fullName=full;label.title=full;label.textContent=full;if(label.scrollWidth<=label.clientWidth)return;const parts=full.split(" / ");if(parts.length===2){let [a,b]=parts.map(s=>s.replace(/SNARE/gi,"SNR").replace(/CLAVES/gi,"CLV").replace(/CYMBAL/gi,"CYM"));label.textContent=a+"/"+b;while(label.scrollWidth>label.clientWidth&&(a.length>2||b.length>2)){if(a.length>=b.length&&a.length>2)a=a.slice(0,-1);else if(b.length>2)b=b.slice(0,-1);else break;label.textContent=a+"/"+b;}}});}
 builder.addEventListener("close",()=>{refreshPadNames();root.querySelectorAll<HTMLElement>(".pad-name").forEach(l=>delete l.dataset.fullName);abbreviatePadNames();});
 requestAnimationFrame(abbreviatePadNames);
 window.addEventListener("resize",abbreviatePadNames);
-const kitBuilder=new KitBuilder(builder,engine,voices,names,()=>{refreshPadNames();root.querySelectorAll<HTMLElement>(".pad-name").forEach(l=>delete l.dataset.fullName);abbreviatePadNames();},padSampleNames);
+const kitBuilder=new KitBuilder(builder,engine,voices,names,()=>{refreshPadNames();root.querySelectorAll<HTMLElement>(".pad-name").forEach(l=>delete l.dataset.fullName);abbreviatePadNames();render();controls();},padSampleNames);
 builderButton.onclick=()=>kitBuilder.open();
 meterSelect.onchange=()=>{if(seq.timer){meterSelect.value=song.meter(slot);return;}seq.stop();(song.data.patternMeters??=["4/4","4/4","4/4","4/4"])[slot]=meterSelect.value as Meter;songEditor.refresh();};
 function syncMeter(){meterSelect.value=song.meter(slot);meterSelect.disabled=!!seq.timer;updateBar(Math.max(0,lastVisualTick));}
@@ -184,6 +184,7 @@ function setVoiceValue(index: number, key: VoiceParam, value: number) {
       if (output) output.textContent = `${Math.round(value * 100)}%`;
     });
   if (index === selected) drawWave();
+  if(document.getElementById("mixer-dialog"))mixer.sync();
 }
 new MutationObserver(() => {
   $("track-status").textContent = $("notice").textContent;
@@ -458,7 +459,7 @@ function editStep(button: HTMLElement) {
   const l = patterns[slot][lane];
   if (lengthMode) l.length = step + 1;
   else if(accentMode){if(l.steps[step])l.steps[step]=l.steps[step]>2?l.steps[step]-2:l.steps[step]+2;}
-  else l.steps[step] = ((l.steps[step]>2?l.steps[step]-2:l.steps[step])+1)%(slotCount(lane)+1);
+  else {const available=[0,...Array.from({length:slotCount(lane)},(_,j)=>j+1).filter(j=>engine.assigned[lane][j-1])];l.steps[step]=available[(available.indexOf(l.steps[step]>2?l.steps[step]-2:l.steps[step])+1)%available.length];}
   // Preserve DOM nodes while dragging so pointer tracking and focus stay stable.
   const row = button.closest(".lane")!;
   row.querySelector("[data-length]")!.textContent = String(l.length);

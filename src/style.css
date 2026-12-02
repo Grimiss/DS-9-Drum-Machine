@@ -890,3 +890,5 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 
 /* Simplified mixer legends: only dual-channel pan positions remain visible. */
 .mx-shell .mx-dial output,.mx-shell .mx-fader output{display:none}.mx-shell .dual .mx-pan .mx-dial output,.mx-shell .dual .mx-mirror output{display:block}.mx-shell .mx-effects .mx-dial button:not(.mx-knob){width:100%;max-width:48px;min-height:20px;padding:3px 4px;font-size:10px;background:linear-gradient(#424242,#262626);color:#c4c0b7;border:1px solid #666;box-shadow:0 2px 3px #000}.mx-shell .mx-effects .mx-dial button.lit:not(.mx-knob){background:linear-gradient(#e33d32,#9c1916);color:#fff1dc;border-color:#ff6759;box-shadow:inset 0 1px 3px #ff9a7555,0 0 7px #f32d2966}
+
+.mx-shell .wide .mx-pan .mx-dial output,.mx-shell .wide .mx-mirror output{display:block}.mx-shell .mx-mirror button:disabled{opacity:.35;cursor:default}
