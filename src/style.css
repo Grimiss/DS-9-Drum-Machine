@@ -995,3 +995,13 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 #mixer-dialog .mx-master>strong{font-size:20px;font-weight:900}
 #mixer-dialog .mx-master .mx-dial{gap:16px}
 #mixer-dialog .mx-master .mx-dial>span{margin-right:4px}
+
+/* Final mixer details */
+#mixer-dialog .mx-fader input::-webkit-slider-thumb{height:52px}
+#mixer-dialog .mx-channel.dual .mx-fader input::-webkit-slider-thumb{height:52px}
+#mixer-dialog .mx-fader input::-moz-range-thumb{height:52px}
+#mixer-dialog .mx-channel.wide .mx-pan>.mx-dial>span{transform:translateX(-6px)}
+#mixer-dialog .mx-channel.wide .mx-pan output{transform:translateY(5px)}
+#mixer-dialog .mx-master .mx-dial button:not(.mx-knob){width:44px;min-height:20px;padding:3px 4px;font-size:10px;font-weight:700;background:linear-gradient(#424242,#262626);color:#c4c0b7;border:1px solid #666;box-shadow:0 2px 3px #000}
+#mixer-dialog .mx-master .mx-dial button.lit:not(.mx-knob){background:linear-gradient(#e33d32,#9c1916);color:#fff1dc;border-color:#ff6759;box-shadow:inset 0 1px 3px #ff9a7555,0 0 7px #f32d2966}
+#mixer-dialog .mx-master .mx-dial{flex-wrap:nowrap;gap:12px}

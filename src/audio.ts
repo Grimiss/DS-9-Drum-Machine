@@ -6,6 +6,8 @@ import { synthesizeKit } from "./synthesis";
 import { isAudible, slotCount, voices, type Voice } from "./state";
 export class Engine {
   fx = {compression:.55,reverb:.16,delay:.08};
+  fxEnabled={compression:true,reverb:true,delay:true};
+  setFXEnabled(key:keyof Engine["fx"],enabled:boolean){this.fxEnabled[key]=enabled;this.setFX(key,this.fx[key]);}
   pan=Array(9).fill(0) as number[];
   aux=Array.from({length:9},()=>[0,0,0]);
   setPan(i:number,v:number){this.pan[i]=Math.max(-1,Math.min(1,v));const n=this.channelNodes[i];if(n)n.pan.pan.setTargetAtTime(0,this.context!.currentTime,.01);this.soundNodes[i]?.forEach((s,j)=>s.pan.pan.setTargetAtTime(this.pan[i]*(j===1&&this.mirror[i]?-1:1),this.context!.currentTime,.01));}
@@ -22,8 +24,8 @@ export class Engine {
   private fxNodes?: {dry:GainNode,verb:GainNode,echo:GainNode};
   setFX(key:keyof Engine["fx"],value:number){
     this.fx[key]=Math.max(0,Math.min(1,value));
-    if(this.master){this.master.threshold.value=-6-this.fx.compression*22;this.master.ratio.value=1+this.fx.compression*7;}
-    if(this.fxNodes){this.fxNodes.verb.gain.value=this.fx.reverb;this.fxNodes.echo.gain.value=this.fx.delay;}
+    if(this.master){const amount=this.fxEnabled.compression?this.fx.compression:0;this.master.threshold.value=-6-amount*22;this.master.ratio.value=1+amount*7;}
+    if(this.fxNodes){this.fxNodes.verb.gain.value=this.fxEnabled.reverb?this.fx.reverb:0;this.fxNodes.echo.gain.value=this.fxEnabled.delay?this.fx.delay:0;}
   }
   customSounds: ({kit:KitId;lane:number;variant:number;sample?:AudioBuffer}|undefined)[][]=Array.from({length:9},()=>[undefined,undefined]);
   onSoundActivity?: (lane:number,slot:number,delayMs:number)=>void;
