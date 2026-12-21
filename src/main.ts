@@ -7,7 +7,7 @@ import { attachKnobDrag } from "./knob-control";
 import { mountHardwareViewport } from "./viewport";
 import { kits, type KitId } from "./kits";
 import "./style.css";
-import { names, voices, demo, emptyPattern, clone, slotCount, oldLaneOrder } from "./state";
+import { names, voices, demo, emptyPattern, clone, slotCount, oldLaneOrder, drumPresets, presetPattern } from "./state";
 import { Engine } from "./audio";
 import { Sequencer } from "./sequencer";
 let patterns = [demo(), emptyPattern(), emptyPattern(), emptyPattern()],
@@ -93,6 +93,44 @@ numbers.insertBefore(
 );
 const actionHead=document.createElement("span");actionHead.className="lane-action-head";numbers.insertBefore(actionHead,numbers.querySelector(".lane-parameter-head"));
 const song = new SongState();
+// Presets are copied into the active pattern; choosing a name alone changes nothing.
+const presetBank = document.createElement("div");
+presetBank.className = "preset-bank";
+const presetLabel = document.createElement("label");
+presetLabel.htmlFor = "drum-preset";
+presetLabel.textContent = "PRESET";
+const presetSelect = document.createElement("select");
+presetSelect.id = "drum-preset";
+presetSelect.setAttribute("aria-label", "Factory drum pattern");
+for (const meter of ["4/4", "3/4"] as const) {
+  const group = document.createElement("optgroup");
+  group.label = meter + " · " + barSteps(meter) + " STEPS";
+  drumPresets.filter(p => p.meter === meter).forEach((p, index) => {
+    group.append(new Option(meter + " · " + String(index + 1).padStart(2, "0") + " " + p.name, p.id));
+  });
+  presetSelect.append(group);
+}
+const presetLoad = document.createElement("button");
+presetLoad.id = "preset-load";
+presetLoad.textContent = "LOAD";
+presetLoad.title = "Load selected preset into the active A–D pattern";
+presetBank.append(presetLabel, presetSelect, presetLoad);
+topControls.append(presetBank);
+presetLoad.onclick = () => {
+  const preset = drumPresets.find(p => p.id === presetSelect.value);
+  if (!preset) return;
+  const target = slot;
+  if (patterns[target].some(l => l.steps.some(Boolean)) &&
+      !confirm("Replace pattern " + "ABCD"[target] + " with " + preset.name + " (" + preset.meter + ")?")) return;
+  seq.stop();
+  patterns[target] = presetPattern(preset);
+  (song.data.patternMeters ??= ["4/4", "4/4", "4/4", "4/4"])[target] = preset.meter;
+  randomLanes[target].fill(false);
+  songEditor.refresh();
+  render();
+  $("track-status").textContent = "PATTERN " + "ABCD"[target] + " · " + preset.name.toUpperCase() + " · " + preset.meter;
+};
+
 const meterSelect=document.createElement("select");meterSelect.id="pattern-meter";meterSelect.title="Saved pattern time signature";meterSelect.setAttribute("aria-label","Pattern time signature");for(const meter of meters)meterSelect.append(new Option(meter,meter));
 const meterLabel=document.createElement("label");meterLabel.className="pattern-meter";meterLabel.append("TIME SIG ",meterSelect);meterSelect.hidden=true;const meterButtons=document.createElement("div");meterButtons.className="meter-buttons";for(const meter of ["4/4","3/4"] as const){const button=document.createElement("button");button.textContent=meter;button.dataset.meter=meter;button.onclick=()=>{meterSelect.value=meter;meterSelect.dispatchEvent(new Event("change"));};meterButtons.append(button);}meterLabel.append(meterButtons);topControls.insertBefore(meterLabel,$("fill"));
 const lowerStrip=root.querySelector("footer")!;
@@ -293,6 +331,7 @@ function transportUI() {
   const empty = arranging && !song.data.entries.length;
   ($("play") as HTMLButtonElement).disabled = empty;
   ($("fill") as HTMLButtonElement).disabled = empty;
+  presetLoad.disabled = playing && arranging;
   document
     .querySelectorAll<HTMLButtonElement>(
       "[data-slot],#pattern-prev,#pattern-next",
