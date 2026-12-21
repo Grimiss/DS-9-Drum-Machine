@@ -7,7 +7,8 @@ import { attachKnobDrag } from "./knob-control";
 import { mountHardwareViewport } from "./viewport";
 import { kits, type KitId } from "./kits";
 import "./style.css";
-import { names, voices, demo, emptyPattern, clone, slotCount, oldLaneOrder, drumPresets, presetPattern } from "./state";
+import { names, voices, demo, emptyPattern, clone, slotCount, oldLaneOrder, drumPresets, presetPattern, type Lane } from "./state";
+import { PatternClock, readUserPresets, type UserPreset } from "./preset-browser";
 import { Engine } from "./audio";
 import { Sequencer } from "./sequencer";
 let patterns = [demo(), emptyPattern(), emptyPattern(), emptyPattern()],
@@ -48,7 +49,7 @@ async function hitPad(pad: HTMLElement, openHat = false) {
   if(recordArmed && seq.timer && song.data.mode === "PATTERN") {
     const target = patterns[slot][lane];
     const nearest = seq.queued.reduce((best,q)=>Math.abs(q.time-now)<Math.abs(best.time-now)?q:best,{tick:seq.tick,time:seq.next});
-    target.steps[nearest.tick % target.length] = state;
+    target.steps[Math.max(0, seq.laneTick(nearest.tick)) % target.length] = state;
     renderPatternGrid();
   }
 }
@@ -93,7 +94,14 @@ numbers.insertBefore(
 );
 const actionHead=document.createElement("span");actionHead.className="lane-action-head";numbers.insertBefore(actionHead,numbers.querySelector(".lane-parameter-head"));
 const song = new SongState();
-// Presets are copied into the active pattern; choosing a name alone changes nothing.
+// Browsing replaces only the selected A–D pattern, never kit or mixer data.
+const patternClock = new PatternClock();
+const presetStorageKey = "dsm9-user-drum-presets-v1";
+let userPresets: UserPreset[] = [];
+try { userPresets = readUserPresets(JSON.parse(localStorage.getItem(presetStorageKey) ?? "[]")); } catch {}
+type BrowserPreset = { id: string; name: string; meter: Meter; lanes: Lane[] };
+let queuedPreset: { target: number; preset: BrowserPreset } | undefined;
+let presetVisualTick: number | undefined;
 const presetBank = document.createElement("div");
 presetBank.className = "preset-bank";
 const presetLabel = document.createElement("label");
@@ -101,34 +109,86 @@ presetLabel.htmlFor = "drum-preset";
 presetLabel.textContent = "PRESET";
 const presetSelect = document.createElement("select");
 presetSelect.id = "drum-preset";
-presetSelect.setAttribute("aria-label", "Factory drum pattern");
-for (const meter of ["4/4", "3/4"] as const) {
-  const group = document.createElement("optgroup");
-  group.label = meter + " · " + barSteps(meter) + " STEPS";
-  drumPresets.filter(p => p.meter === meter).forEach((p, index) => {
-    group.append(new Option(meter + " · " + String(index + 1).padStart(2, "0") + " " + p.name, p.id));
-  });
-  presetSelect.append(group);
+presetSelect.setAttribute("aria-label", "Drum pattern preset");
+const presetPrev = document.createElement("button");
+presetPrev.id = "preset-prev"; presetPrev.textContent = "◀"; presetPrev.setAttribute("aria-label", "Previous drum preset");
+const presetNext = document.createElement("button");
+presetNext.id = "preset-next"; presetNext.textContent = "▶"; presetNext.setAttribute("aria-label", "Next drum preset");
+const presetSave = document.createElement("button");
+presetSave.id = "preset-save"; presetSave.textContent = "SAVE"; presetSave.title = "Save active pattern as a named user preset";
+function refreshPresetOptions(id = presetSelect.value) {
+  presetSelect.replaceChildren();
+  for (const meter of ["4/4", "3/4"] as const) {
+    const group = document.createElement("optgroup");
+    group.label = "FACTORY " + meter + " · " + barSteps(meter) + " STEPS";
+    drumPresets.filter(p => p.meter === meter).forEach((p, index) => {
+      group.append(new Option(meter + " · " + String(index + 1).padStart(2, "0") + " " + p.name, p.id));
+    });
+    presetSelect.append(group);
+  }
+  if (userPresets.length) {
+    const group = document.createElement("optgroup");
+    group.label = "USER";
+    userPresets.forEach(p => group.append(new Option(p.meter + " · " + p.name, p.id)));
+    presetSelect.append(group);
+  }
+  if ([...Array.from(presetSelect.options)].some(o => o.value === id)) presetSelect.value = id;
 }
-const presetLoad = document.createElement("button");
-presetLoad.id = "preset-load";
-presetLoad.textContent = "LOAD";
-presetLoad.title = "Load selected preset into the active A–D pattern";
-presetBank.append(presetLabel, presetSelect, presetLoad);
+refreshPresetOptions();
+presetBank.append(presetLabel, presetPrev, presetSelect, presetNext, presetSave);
 topControls.append(presetBank);
-presetLoad.onclick = () => {
-  const preset = drumPresets.find(p => p.id === presetSelect.value);
-  if (!preset) return;
-  const target = slot;
-  if (patterns[target].some(l => l.steps.some(Boolean)) &&
-      !confirm("Replace pattern " + "ABCD"[target] + " with " + preset.name + " (" + preset.meter + ")?")) return;
-  seq.stop();
-  patterns[target] = presetPattern(preset);
+function selectedPreset(): BrowserPreset | undefined {
+  const factory = drumPresets.find(p => p.id === presetSelect.value);
+  if (factory) return { ...factory, lanes: presetPattern(factory) };
+  const user = userPresets.find(p => p.id === presetSelect.value);
+  return user ? { ...user, lanes: clone(user.lanes) } : undefined;
+}
+function applyPreset(target: number, preset: BrowserPreset, tick: number) {
+  if (target === slot && song.data.mode === "PATTERN")
+    patternClock.change(tick, barSteps(song.meter(target)));
+  patterns[target] = clone(preset.lanes);
   (song.data.patternMeters ??= ["4/4", "4/4", "4/4", "4/4"])[target] = preset.meter;
   randomLanes[target].fill(false);
-  songEditor.refresh();
-  render();
   $("track-status").textContent = "PATTERN " + "ABCD"[target] + " · " + preset.name.toUpperCase() + " · " + preset.meter;
+}
+function browsePreset() {
+  if (seq.timer && song.data.mode === "SONG") return;
+  const preset = selectedPreset();
+  if (!preset) return;
+  if (seq.timer) {
+    queuedPreset = { target: slot, preset };
+    $("track-status").textContent = "NEXT BAR · " + preset.name.toUpperCase() + " · " + preset.meter;
+    presetSave.disabled = true;
+  } else {
+    queuedPreset = undefined;
+    applyPreset(slot, preset, seq.tick);
+    songEditor.refresh();
+    render();
+  }
+}
+function stepPreset(delta: number) {
+  const count = presetSelect.options.length;
+  presetSelect.selectedIndex = (presetSelect.selectedIndex + delta + count) % count;
+  browsePreset();
+}
+presetPrev.onclick = () => stepPreset(-1);
+presetNext.onclick = () => stepPreset(1);
+presetSelect.onchange = browsePreset;
+presetSave.onclick = () => {
+  if (queuedPreset || (seq.timer && song.data.mode === "SONG")) return;
+  const existing = userPresets.find(p => p.id === presetSelect.value);
+  const name = (prompt("Name this user drum pattern (up to 60 characters):", existing?.name ?? "") ?? "").trim().slice(0, 60);
+  if (!name) return;
+  const old = userPresets.find(p => p.name.toLowerCase() === name.toLowerCase());
+  if (old && !confirm("Replace user preset " + old.name + "?")) return;
+  if (!old && userPresets.length >= 128) { alert("The user preset bank is full (128 patterns)."); return; }
+  const saved: UserPreset = { id: old?.id ?? "user-" + crypto.randomUUID(), name, meter: song.meter(slot), lanes: clone(patterns[slot]) };
+  const next = old ? userPresets.map(p => p.id === old.id ? saved : p) : [...userPresets, saved];
+  try { localStorage.setItem(presetStorageKey, JSON.stringify(next)); }
+  catch { alert("Unable to save the user preset in this browser."); return; }
+  userPresets = next;
+  refreshPresetOptions(saved.id);
+  $("track-status").textContent = "USER PRESET SAVED · " + name.toUpperCase();
 };
 
 const meterSelect=document.createElement("select");meterSelect.id="pattern-meter";meterSelect.title="Saved pattern time signature";meterSelect.setAttribute("aria-label","Pattern time signature");for(const meter of meters)meterSelect.append(new Option(meter,meter));
@@ -162,13 +222,19 @@ function syncMeter(){meterSelect.value=song.meter(slot);meterSelect.disabled=fal
 const randomLanes=Array.from({length:4},()=>Array(9).fill(false) as boolean[]);
 function randomizeLane(p:number,i:number,length:number){const l=patterns[p][i];const a=engine.assigned[i][0],b=engine.assigned[i][1];for(let n=0;n<length;n++)l.steps[n]=Math.random()<0.35?(a&&b?(Math.random()<0.5?1:2):a?1:b?2:0):0;}
 const barDisplay=document.createElement("output");barDisplay.className="master-bar-display";barDisplay.setAttribute("aria-label","Master bar and beat");lowerStrip.insertBefore(barDisplay,$("reset"));
-function masterPosition(tick:number){if(song.data.mode==="SONG"){const p=song.position(tick);return p?{start:p.barStart,length:barSteps(p.meter),meter:p.meter,bar:p.globalBar}:undefined;}const meter=song.meter(slot),length=barSteps(meter);return {start:Math.floor(tick/length)*length,length,meter,bar:Math.floor(tick/length)+1};}
+function masterPosition(tick:number){if(song.data.mode==="SONG"){const p=song.position(tick);return p?{start:p.barStart,length:barSteps(p.meter),meter:p.meter,bar:p.globalBar}:undefined;}const meter=song.meter(slot),length=barSteps(meter);return {...patternClock.position(tick,length),length,meter};}
 seq.fill.barAt=masterPosition;
-seq.laneTick=tick=>song.data.mode==="SONG"&&song.data.phase==="RESTART"?tick-(song.position(tick)?.entryStart??0):tick;
+seq.laneTick=tick=>song.data.mode==="PATTERN"?patternClock.local(tick):song.data.phase==="RESTART"?tick-(song.position(tick)?.entryStart??0):tick;
 function updateBar(tick:number){const p=masterPosition(Math.max(0,tick));if(!p){barDisplay.textContent="END";return;}const beat=Math.floor((Math.max(0,tick)-p.start)/(16/Number(p.meter.split("/")[1])))+1;barDisplay.textContent=`BAR ${String(p.bar).padStart(2,"0")}${song.data.mode==="SONG"?" OF "+song.data.entries.reduce((n,e)=>n+e.bars,0):""} · BEAT ${beat} · ${p.meter} · ${song.data.mode==="SONG"&&song.data.loop?"SONG LOOP":song.data.mode} MODE`;}
 updateBar(0);
 seq.laneEnabled=(tick,i)=>{const entry=song.data.mode==="SONG"?song.position(tick)?.entry:undefined;return !entry?.instruments||entry.instruments.includes(i);};
 seq.patternAtTick = (tick) => {
+  if (queuedPreset && song.data.mode === "PATTERN" && patternClock.isBoundary(tick, barSteps(song.meter(slot)))) {
+    const { target, preset } = queuedPreset;
+    queuedPreset = undefined;
+    applyPreset(target, preset, tick);
+    presetVisualTick = tick;
+  }
  const p=song.data.mode==="SONG"?song.position(tick):undefined;
  if(song.data.mode==="SONG"&&!p)return null;
  const index=p?.entry.pattern??slot, meter=p?.meter??song.meter(index);
@@ -331,7 +397,8 @@ function transportUI() {
   const empty = arranging && !song.data.entries.length;
   ($("play") as HTMLButtonElement).disabled = empty;
   ($("fill") as HTMLButtonElement).disabled = empty;
-  presetLoad.disabled = playing && arranging;
+  presetPrev.disabled = presetNext.disabled = presetSelect.disabled = playing && arranging;
+  presetSave.disabled = (playing && arranging) || !!queuedPreset || presetVisualTick !== undefined;
   document
     .querySelectorAll<HTMLButtonElement>(
       "[data-slot],#pattern-prev,#pattern-next",
@@ -680,7 +747,19 @@ seq.onEvent = (e) => {
     return;
   }
   if (e.type === "pause" || e.type === "stop" || e.type === "end") {
-    if (e.type !== "pause") {lastVisualTick = -1;updateBar(0);}
+    if (e.type === "pause" && queuedPreset) {
+      const {target, preset} = queuedPreset;
+      queuedPreset = undefined;
+      applyPreset(target, preset, seq.tick);
+      presetVisualTick = seq.tick;
+    }
+    if (presetVisualTick !== undefined) {
+      if (e.type === "pause" && seq.tick < patternClock.origin) patternClock.origin = seq.tick;
+      presetVisualTick = undefined;
+      songEditor.refresh();
+      renderPatternGrid();
+    }
+    if (e.type !== "pause") { patternClock.reset(); lastVisualTick = -1;updateBar(0); }
     transportUI();
     document
       .querySelectorAll(".playing")
@@ -695,6 +774,12 @@ seq.onEvent = (e) => {
         if (!seq.timer || e.generation !== seq.generation) return;
         if (e.tick !== undefined && e.tick !== lastVisualTick) {
           lastVisualTick = e.tick;
+          if (presetVisualTick !== undefined && e.tick >= presetVisualTick) {
+            presetVisualTick = undefined;
+            songEditor.refresh();
+            renderPatternGrid();
+            transportUI();
+          }
           if(randomLanes[slot].some(Boolean))renderPatternGrid();
           updateBar(e.tick);
           const p =

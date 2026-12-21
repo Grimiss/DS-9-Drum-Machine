@@ -1355,3 +1355,8 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 .machine .preset-bank select option,.machine .preset-bank select optgroup{background:#30302e;color:#ef5949}
 .machine .preset-bank button{flex:none;width:68px;height:40px;font:700 14px Arial,sans-serif;background:linear-gradient(#3c3934,#24221f 70%,#171614);border:1px solid #080808;border-radius:5px;box-shadow:0 0 0 3px #080808,inset 1px 1px 1px #77716a66,inset -1px -2px 2px #0009,0 3px 3px #000;color:#e8dcc0}
 .machine .preset-bank button:disabled{opacity:.4}
+
+.machine .preset-bank{gap:7px!important}
+.machine .preset-bank #preset-prev,.machine .preset-bank #preset-next{width:36px;font-size:18px;padding:0}
+.machine .preset-bank #preset-save{width:62px;padding:0}
+.machine .preset-bank select{padding:0 6px}
