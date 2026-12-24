@@ -1360,3 +1360,15 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 .machine .preset-bank #preset-prev,.machine .preset-bank #preset-next{width:36px;font-size:18px;padding:0}
 .machine .preset-bank #preset-save{width:62px;padding:0}
 .machine .preset-bank select{padding:0 6px}
+
+/* DSM9 simplified mixer: long fader throws, one pedalboard mix per lane. */
+#mixer-dialog .mx-channel{grid-template-rows:20px 13px 44px 30px 73px minmax(0,1fr) 82px!important;}
+#mixer-dialog .mx-pedal{border-top:1px solid #a28d6b80;padding:5px 0;display:grid;place-items:center;min-height:0;}
+#mixer-dialog .mx-pedal .mx-dial{font-size:13px;font-weight:700;gap:4px;}
+#mixer-dialog .mx-pedal .mx-knob{--ks:44px;}
+#mixer-dialog .mx-channel.single:not(.wide) .mx-shape .mx-knob{--ks:39px;}
+#mixer-dialog .mx-channel.dual .mx-sound{grid-template-rows:minmax(0,1fr) 126px!important;}
+#mixer-dialog .mx-channel.dual .mx-shape .mx-knob{--ks:34px;}
+#mixer-dialog .mx-master{display:flex;align-items:center;gap:22px;}
+#mixer-dialog .mx-master .mx-pedal-hint{margin-right:auto;font-size:13px;letter-spacing:.08em;color:#9e8e75;}
+#mixer-dialog .mx-motion select{max-width:118px;}

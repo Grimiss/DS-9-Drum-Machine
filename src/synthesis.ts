@@ -1,4 +1,4 @@
-import { synthesizeCymbal } from "./cymbal";
+import { synthesizeCymbal } from "./cymbal.ts";
 import type { KitRecipe } from "./kits";
 import type { Voice } from "./state";
 

@@ -1,35 +1,29 @@
-import { vintageVoice, type VintageModel } from "./vintage-voices";
-import { circuitVoice } from "./circuit-voices";
-import { synthesizeCymbal } from "./cymbal";
-import { kits, type KitId } from "./kits";
-import { synthesizeKit } from "./synthesis";
-import { isAudible, slotCount, voices, type Voice } from "./state";
+import { vintageVoice, type VintageModel } from "./vintage-voices.ts";
+import { circuitVoice } from "./circuit-voices.ts";
+import { synthesizeCymbal } from "./cymbal.ts";
+import { kits, type KitId } from "./kits.ts";
+import { synthesizeKit } from "./synthesis.ts";
+import { isAudible, slotCount, voices, type Voice } from "./state.ts";
 export class Engine {
-  fx = {compression:.5,reverb:.5,delay:.5};
-  fxEnabled={compression:false,reverb:false,delay:false};
-  setFXEnabled(key:keyof Engine["fx"],enabled:boolean){this.fxEnabled[key]=enabled;this.setFX(key,this.fx[key]);}
+  // A single DSM9 stereo pedalboard path: the Studio owns the processor.
+  // Without host endpoints, every lane remains fully audible, regardless of its saved mix.
+  pedalMix=Array<number>(9).fill(1);
+  private pedalboard?:{input:AudioNode;output:AudioNode;deskInput:AudioNode};
+  private channelNodes:{dry:GainNode;wet?:GainNode}[]=[];
+  attachPedalboard(board:{input:AudioNode;output:AudioNode;deskInput:AudioNode}){
+    if(this.master)throw Error("Attach Pedalboard B before unlocking audio");
+    const c=board.deskInput.context;if(board.input.context!==c||board.output.context!==c)throw Error("Pedalboard endpoints must share an audio context");
+    this.pedalboard=board;
+  }
+  get pedalboardAttached(){return !!this.pedalboard;}
+  setPedalMix(i:number,value:number){if(!Number.isInteger(i)||i<0||i>=9||!Number.isFinite(value))return;this.pedalMix[i]=Math.max(0,Math.min(1,value));this.updatePedalMix(i);}
+  loadPedalMix(values:unknown){for(let i=0;i<9;i++)this.setPedalMix(i,Array.isArray(values)&&Number.isFinite(values[i])?values[i]:1);}
+  private updatePedalMix(i:number){const n=this.channelNodes[i],c=this.context;if(!n||!c)return;const mix=this.motionValues[i+":pedalMix"]??this.pedalMix[i];n.dry.gain.setTargetAtTime(n.wet?1-mix:1,c.currentTime,.015);n.wet?.gain.setTargetAtTime(mix,c.currentTime,.015);}
   motionValues:Record<string,number>={};
   private motionPrevious=new Set<string>();
-  applyMotion(){const ids=new Set([...this.motionPrevious,...Object.keys(this.motionValues)]);for(const id of ids){const [i,k]=id.split(":");const n=Number(i),v=this.motionValues[id];if(k==="pan"){const p=v===undefined?this.pan[n]:v*2-1;this.soundNodes[n]?.forEach((s,j)=>s.pan.pan.setTargetAtTime(p*(j===1&&this.mirror[n]?-1:1),this.context!.currentTime,.025));}else if(k==="compression"||k==="reverb"||k==="delay"){const base=this.channelFX[n][k];this.setChannelFX(n,k,v??base);this.channelFX[n][k]=base;}}this.motionPrevious=new Set(Object.keys(this.motionValues));}
+  applyMotion(){const ids=new Set([...this.motionPrevious,...Object.keys(this.motionValues)]);for(const id of ids){const [i,k]=id.split(":");const n=Number(i),v=this.motionValues[id];if(k==="pan"){const p=v===undefined?this.pan[n]:v*2-1;this.soundNodes[n]?.forEach((s,j)=>s.pan.pan.setTargetAtTime(p*(j===1&&this.mirror[n]?-1:1),this.context!.currentTime,.025));}else if(k==="pedalMix"){this.updatePedalMix(n);}}this.motionPrevious=new Set(Object.keys(this.motionValues));}
   pan=Array(9).fill(0) as number[];
-  aux=Array.from({length:9},()=>[0,0,0]);
-  setPan(i:number,v:number){this.pan[i]=Math.max(-1,Math.min(1,v));const n=this.channelNodes[i];if(n)n.pan.pan.setTargetAtTime(0,this.context!.currentTime,.01);this.soundNodes[i]?.forEach((s,j)=>s.pan.pan.setTargetAtTime(this.pan[i]*(j===1&&this.mirror[i]?-1:1),this.context!.currentTime,.01));}
-  setAux(i:number,k:number,v:number){this.aux[i][k]=Math.max(0,Math.min(1,v));}
-  channelFX = Array.from({length:9},()=>({compression:.5,drive:0,reverb:.5,delay:.5}));
-  channelFXEnabled = Array.from({length:9},()=>({compression:false,drive:false,reverb:false,delay:false}));
-  setChannelFXEnabled(i:number,key:"compression"|"drive"|"reverb"|"delay",enabled:boolean){
-    this.channelFXEnabled[i][key]=enabled;
-    this.setChannelFX(i,key,this.channelFX[i][key]);
-  }
-  private channelNodes: {comp:DynamicsCompressorNode,verb:GainNode,echo:GainNode,pan:StereoPannerNode,drive:WaveShaperNode}[]=[];
-  setChannelFX(i:number,key:"compression"|"drive"|"reverb"|"delay",value:number){const v=Math.max(0,Math.min(1,value));this.channelFX[i][key]=v;const n=this.channelNodes[i];if(!n)return;const amount=this.channelFXEnabled[i][key]?v:0;if(key==="compression"){n.comp.threshold.value=-5-amount*30;n.comp.ratio.value=1+amount*11;}else if(key==="drive"){if(!amount)n.drive.curve=null;else{const curve=new Float32Array(1024),k=1+amount*12;for(let j=0;j<curve.length;j++){const x=j*2/(curve.length-1)-1;curve[j]=Math.tanh(k*x)/Math.tanh(k);}n.drive.curve=curve;}}else n[key==="reverb"?"verb":"echo"].gain.setTargetAtTime(amount,this.context!.currentTime,.008);}
-  private fxInputs?: {verb:ConvolverNode,echo:DelayNode};
-  private fxNodes?: {dry:GainNode,verb:GainNode,echo:GainNode};
-  setFX(key:keyof Engine["fx"],value:number){
-    this.fx[key]=Math.max(0,Math.min(1,value));
-    if(this.master){const amount=this.fxEnabled.compression?this.fx.compression:0;this.master.threshold.value=-6-amount*22;this.master.ratio.value=1+amount*7;}
-    if(this.fxNodes){this.fxNodes.verb.gain.value=this.fxEnabled.reverb?this.fx.reverb:0;this.fxNodes.echo.gain.value=this.fxEnabled.delay?this.fx.delay:0;}
-  }
+  setPan(i:number,v:number){this.pan[i]=Math.max(-1,Math.min(1,v));this.soundNodes[i]?.forEach((s,j)=>s.pan.pan.setTargetAtTime(this.pan[i]*(j===1&&this.mirror[i]?-1:1),this.context!.currentTime,.01));}
   customSounds: ({kit:KitId;lane:number;variant:number;sample?:AudioBuffer}|undefined)[][]=Array.from({length:9},()=>[undefined,undefined]);
   onSoundActivity?: (lane:number,slot:number,delayMs:number)=>void;
   assigned=Array.from({length:9},(_,i)=>[true,slotCount(i)===2]);
@@ -47,7 +41,7 @@ export class Engine {
   private sounding=new Set<{gain:GainNode;lane:number;slot:number;group:number}>();
   kit: KitId = "classic";
   context?: AudioContext;
-  master?: DynamicsCompressorNode;
+  master?: GainNode;
   hat?: GainNode;
   active = new Set<GainNode>();
   private trackLevels = Array(9).fill(0.7) as number[];
@@ -90,36 +84,34 @@ export class Engine {
   }
   async resetAudio() {
     this.silence();
+    if(this.pedalboard&&this.master){try{this.pedalboard.output.disconnect(this.master)}catch{}for(const n of this.trackBuses)n.disconnect();for(const n of this.channelNodes){n.dry.disconnect();n.wet?.disconnect();}this.master.disconnect();this.outputGain?.disconnect();this.master=undefined;this.trackBuses=[];this.channelNodes=[];this.soundNodes=[];this.outputGain=undefined;await this.unlock();return;}
     const old=this.context;
     this.context=undefined;this.master=undefined;this.hat=undefined;
-    this.trackBuses=[];this.channelNodes=[];this.soundNodes=[];this.outputGain=undefined;this.fxInputs=undefined;this.fxNodes=undefined;
-    // Request closure before creating the replacement within the same user gesture.
+    this.trackBuses=[];this.channelNodes=[];this.soundNodes=[];this.outputGain=undefined;
+    // Never close a context supplied by the Studio.
     const closing=old && old.state!=="closed" ? old.close().catch(()=>{}) : Promise.resolve();
     await Promise.all([closing,this.unlock()]);
   }
   async unlock() {
+    this.context ??= this.pedalboard?.deskInput.context as AudioContext | undefined;
     this.context ??= new AudioContext();
     if (!this.master) {
-      this.master = this.context.createDynamicsCompressor();
-      this.master.threshold.value = -12;
-      this.master.ratio.value = 8;
-      const gain = this.context.createGain();
-      gain.gain.value = this.masterLevel;this.outputGain=gain;
-      const c=this.context, dry=c.createGain(),verb=c.createGain(),echo=c.createGain(),conv=c.createConvolver(),delay=c.createDelay(2),feedback=c.createGain(),damp=c.createBiquadFilter();
-      const ir=c.createBuffer(2,Math.floor(c.sampleRate*2.8),c.sampleRate);
-      for(let ch=0;ch<2;ch++){const a=ir.getChannelData(ch);for(let n=0;n<a.length;n++)a[n]=(Math.random()*2-1)*Math.exp(-n/(c.sampleRate*.48))*.25;}
-      conv.buffer=ir;delay.delayTime.value=.375;feedback.gain.value=.36;damp.type="lowpass";damp.frequency.value=3200;
-      this.master.connect(dry).connect(gain);conv.connect(verb).connect(gain);delay.connect(echo).connect(gain);delay.connect(damp).connect(feedback).connect(delay);gain.connect(c.destination);
-      this.fxInputs={verb:conv,echo:delay};this.fxNodes={dry,verb,echo};for(const k of ["compression","reverb","delay"] as const)this.setFX(k,this.fx[k]);
+      const c=this.context, gain=c.createGain();
+      this.master=c.createGain();
+      gain.gain.value=this.masterLevel;this.outputGain=gain;
+      this.master.connect(gain);
+      if(this.pedalboard){this.pedalboard.output.connect(this.master);gain.connect(this.pedalboard.deskInput);}else{gain.connect(c.destination);}
     }
     if (!this.trackBuses.length)
       this.trackBuses = Array.from({ length: 9 }, (_, i) => {
-        const bus = this.context!.createGain();
-        bus.gain.setValueAtTime(
-          this.trackAudible[i] ? 1 : 0,
-          this.context!.currentTime,
-        );
-        const c=this.context!,comp=c.createDynamicsCompressor(),verb=c.createGain(),echo=c.createGain();comp.attack.value=.003;comp.release.value=.12;const pan=c.createStereoPanner(),drive=c.createWaveShaper();pan.pan.value=0;drive.oversample="2x";bus.connect(drive).connect(comp).connect(pan);pan.connect(this.master!);pan.connect(verb).connect(this.fxInputs!.verb);pan.connect(echo).connect(this.fxInputs!.echo);this.channelNodes[i]={comp,verb,echo,pan,drive};for(const k of ["compression","reverb","delay"] as const)this.setChannelFX(i,k,this.channelFX[i][k]);this.soundNodes[i]=Array.from({length:slotCount(i)},(_,j)=>{const input=c.createGain(),p=c.createStereoPanner(),d=c.createWaveShaper();p.pan.value=this.pan[i]*(j===1&&this.mirror[i]?-1:1);d.oversample="2x";input.connect(d).connect(p).connect(bus);return {input,pan:p,drive:d};});this.soundNodes[i].forEach((_,j)=>this.setSoundDrive(i,j,this.soundDrive[i][j]));
+        const c=this.context!,bus=c.createGain();bus.gain.setValueAtTime(this.trackAudible[i]?1:0,c.currentTime);
+        const dry=c.createGain();dry.gain.value=this.pedalboard?1-this.pedalMix[i]:1;bus.connect(dry).connect(this.master!);
+        const wet=this.pedalboard?c.createGain():undefined;
+        if(wet){wet.gain.value=this.pedalMix[i];bus.connect(wet).connect(this.pedalboard!.input);}
+        this.channelNodes[i]={dry,wet};
+        this.soundNodes[i]=Array.from({length:slotCount(i)},(_,j)=>{const input=c.createGain(),p=c.createStereoPanner(),d=c.createWaveShaper();p.pan.value=this.pan[i]*(j===1&&this.mirror[i]?-1:1);d.oversample="2x";input.connect(d).connect(p).connect(bus);return {input,pan:p,drive:d};});
+        this.soundNodes[i].forEach((_,j)=>this.setSoundDrive(i,j,this.soundDrive[i][j]));
+        this.updatePedalMix(i);
         return bus;
       });
     await this.context.resume();

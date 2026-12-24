@@ -69,3 +69,9 @@ Each instrument has four live knobs after its step grid and its own Sample edito
 ## Song mode
 
 Open SONG, select SONG playback, and build an ordered list of A–D patterns with a bar count for each row. LOOP SONG repeats the arrangement; otherwise playback ends after the last row and lets drum tails decay. PATTERN mode keeps the familiar selected-pattern loop. Lane lengths remain independent, continuing their phase across song rows and loops. Pause/Play resumes; Stop rewinds. Stop or pause before editing; arrangement edits rewind. SAVE includes the arrangement alongside A–D patterns. These files do not yet include live mixer settings, factory kit choice or imported sample assets.
+
+### Simplified mixer / Pedalboard B
+
+Each lane has a **Pedal Mix** setting (0% dry, 100% pedalboard); both sounds in lanes 7–9 share their lane's mix. Default is 100%. Standalone, the entire instrument remains dry at all mix values. Internal compressor, verb, delay and unused AUX controls are removed, while sound drive, pan/mirror, level, tune, decay, tone, master gain, mute/solo and XY/motion remain. The saved pattern and kit formats accept an optional nine-value `pedalMix` array; older files default to 100%. Legacy effect automation is ignored rather than reinterpreted as pedal mix; surviving automation lanes are retained.
+
+Studio integration contract: before the first unlock, call `Engine.attachPedalboard({input, output, deskInput})` with independent DSM9 stereo endpoints on the shared Studio `AudioContext`. Feed the sum of each lane's wet gain into `input`; return `output` once to the DSM9 master gain, and route that to `deskInput` upstream of the desk EQ/fader, bypassing a second Pedalboard B pass. Do not mix mikroSEQ audio into the DSM9 return. The standalone release does not install this bridge into Studio itself. Automated graph tests cover dry fallback, 0/50/100% gains, mute, master routing, motion return, reset and saved values.
