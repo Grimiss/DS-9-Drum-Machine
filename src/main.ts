@@ -1,5 +1,6 @@
 import { KitBuilder } from "./kit-builder";
 import { Mixer } from "./mixer";
+import { hardwareViewInset } from "./mixer-layout.ts";
 import { SongState, validateSong, defaultSong, meters, barSteps, type Meter } from "./song";
 import { SongEditor } from "./song-editor";
 import { attachFillButton } from "./fill";
@@ -204,7 +205,7 @@ lowerStrip.insertBefore($("slots"),lowerStrip.querySelector(".tempo"));lowerStri
 const laneClear=document.createElement("button");laneClear.id="lane-clear";laneClear.textContent="CLR";laneClear.title="Clear steps of selected instrument in current pattern";laneClear.onclick=()=>{patterns[slot][selected].steps.fill(0);render();};lowerStrip.insertBefore(laneClear,fillControl.nextSibling);const clearIndicator=document.createElement("output");clearIndicator.id="clear-indicator";clearIndicator.title="Selected instrument for CLR";laneClear.after(clearIndicator);
 audioReset.hidden=true;audioReset.style.display="none";
 let accentMode=false;const accentButton=document.createElement("button");accentButton.id="accent-mode";accentButton.textContent="ACCENT";accentButton.setAttribute("aria-pressed","false");accentButton.onclick=()=>{accentMode=!accentMode;accentButton.setAttribute("aria-pressed",String(accentMode));};lowerStrip.insertBefore(accentButton,$("reset"));
-const builderButton=document.createElement("button");builderButton.textContent="KIT BUILDER";modeGroup.append(builderButton);
+const builderButton=document.createElement("button");builderButton.id="kit-builder-open";builderButton.textContent="KIT BUILDER";modeGroup.append(builderButton);
 lowerStrip.insertBefore(meterLabel,$("reset"));lowerStrip.insertBefore($("length"),$("reset"));
 const builder=document.createElement("dialog");builder.id="kit-builder";builder.innerHTML=`<div class="window-heading"><strong>DSM9 · KIT BUILDER</strong><button id="kit-builder-close">CLOSE</button></div><p>Assign any factory voice or import an audio file for each sound slot. Shift-click a trigger pad to audition B.</p><div id="kit-builder-rows"></div>`;document.body.append(builder);builder.querySelector<HTMLButtonElement>("#kit-builder-close")!.onclick=()=>builder.close();
 const padSampleNames=new Map<string,string>();
@@ -214,7 +215,7 @@ builder.addEventListener("close",()=>{refreshPadNames();root.querySelectorAll<HT
 requestAnimationFrame(abbreviatePadNames);
 window.addEventListener("resize",abbreviatePadNames);
 const kitBuilder=new KitBuilder(builder,engine,voices,names,()=>{refreshPadNames();root.querySelectorAll<HTMLElement>(".pad-name").forEach(l=>delete l.dataset.fullName);abbreviatePadNames();render();controls();},padSampleNames);
-builderButton.onclick=()=>kitBuilder.open();
+
 window.setTimeout(()=>void kitBuilder.restoreDefault().catch(console.warn),0);
 meterSelect.onchange=()=>{const previous=barSteps(song.meter(slot));const meter=meterSelect.value as Meter;if(!meters.includes(meter))return;seq.stop();(song.data.patternMeters??=["4/4","4/4","4/4","4/4"])[slot]=meter;const count=Math.min(16,barSteps(meter));for(const lane of patterns[slot])if(lane.length===Math.min(16,previous))lane.length=count;songEditor.refresh();render();};
 function syncMeter(){meterSelect.value=song.meter(slot);meterSelect.disabled=false;const count=Math.min(16,barSteps(song.meter(slot)));root.style.setProperty("--meter-steps",String(count));root.querySelectorAll<HTMLElement>(".step-numbers span").forEach((el,i)=>el.hidden=i>=count);root.querySelectorAll<HTMLElement>(".step").forEach(el=>el.hidden=Number(el.dataset.step)>=count);meterButtons.querySelectorAll("button").forEach(el=>{el.classList.toggle("lit",el.dataset.meter===song.meter(slot));el.setAttribute("aria-pressed",String(el.dataset.meter===song.meter(slot)));});updateBar(Math.max(0,lastVisualTick));}
@@ -252,7 +253,7 @@ document.body.append(sampleDialog);
 click("sample-close", () => sampleDialog.close());
 function backgroundA11y() {
   const hidden =
-    sampleDialog.open || songEditor.dialog.open;
+    sampleDialog.open || songEditor.dialog.open || mixer.dialog.open || builder.open;
   const status = $("track-status");
   if (hidden) status.setAttribute("aria-hidden", "true");
   else status.removeAttribute("aria-hidden");
@@ -369,25 +370,37 @@ const songEditor = new SongEditor({
   stop: () => {
     $("stop").click();
   },
-  mixer: () => {
-    mixer.open();
-    backgroundA11y();
-  },
+  mixer: () => selectView("mixer"),
 });
-click("mixer-open", () => {
-  mixer.open();
-  backgroundA11y();
-});
-click("song-open", () => {
-  songEditor.open();
-  backgroundA11y();
-});
-mixer.dialog.addEventListener("close", backgroundA11y);
-songEditor.dialog.addEventListener("close", backgroundA11y);
-mixer.dialog.addEventListener("wheel", wheelFromMixer, { passive: false });
-function wheelFromMixer(e: WheelEvent) {
-  wheelControl(e);
+// One hardware chassis and one navigation strip. Views share the same logical
+// coordinate system, and only the selected surface is interactive.
+const machine = root.querySelector<HTMLElement>(".machine")!;
+machine.style.setProperty("--hardware-view-inset",Object.values(hardwareViewInset).map(n=>n+"px").join(" "));
+const mainButton=document.createElement("button");mainButton.id="main-open";mainButton.textContent="MAIN";modeGroup.insertBefore(mainButton,$("song-open"));
+const mainParts=Array.from(machine.querySelectorAll<HTMLElement>(":scope > .sequencer, :scope > footer, :scope > .trigger-bank"));
+type HardwareView="main"|"song"|"mixer"|"kit";
+const viewButtons={main:mainButton,song:$("song-open"),mixer:$("mixer-open"),kit:builderButton};
+const viewPanels={song:songEditor.dialog,mixer:mixer.dialog,kit:builder};
+let activeView:HardwareView="main";
+for(const [key,panel] of Object.entries(viewPanels)){
+  panel.classList.add("hardware-view");machine.append(panel);
+  panel.addEventListener("close",()=>{if(activeView===key&&!panel.open)selectView("main");});
 }
+function selectView(view:HardwareView){
+  activeView=view;machine.dataset.view=view;
+  for(const [key,button] of Object.entries(viewButtons)){
+    button.classList.toggle("active",key===view);
+    button.setAttribute("aria-pressed",String(key===view));
+  }
+  for(const part of mainParts){part.inert=view!=="main";part.style.visibility=view==="main"?"":"hidden";}
+  for(const [key,panel] of Object.entries(viewPanels))if(key!==view&&panel.open)panel.close();
+  if(view==="mixer")mixer.open();
+  if(view==="song")songEditor.open();
+  if(view==="kit")void kitBuilder.open();
+  backgroundA11y();
+}
+for(const [key,button] of Object.entries(viewButtons))button.onclick=()=>selectView(key as HardwareView);
+selectView("main");
 function transportUI() {
   syncMeter();
   const playing = !!seq.timer,
@@ -427,6 +440,7 @@ $("kit").addEventListener("change", () => {
       ? "DS-9 ORIGINAL SYNTHESIS"
       : kits[engine.kit].description;
   $("kit").title = $("notice").textContent!;
+  kitBuilder.refreshFactoryKit();
 });
 function renderPatternGrid() {
   syncMeter();
@@ -668,7 +682,7 @@ addEventListener("keydown", (e) => {
   if (e.code !== "Space" || e.repeat || e.altKey || e.ctrlKey || e.metaKey)
     return;
   const target = e.target as HTMLElement;
-  if (target.closest('input,textarea,select,[contenteditable="true"]')) return;
+  if (target.closest('input,textarea,select,[contenteditable="true"],.mode-group button')) return;
   e.preventDefault();
   $(seq.timer ? "pause" : "play").click();
 });

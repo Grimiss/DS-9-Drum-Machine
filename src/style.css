@@ -1373,24 +1373,54 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 #mixer-dialog .mx-master .mx-pedal-hint{margin-right:auto;font-size:13px;letter-spacing:.08em;color:#9e8e75;}
 #mixer-dialog .mx-motion select{max-width:118px;}
 
-/* Full-window hardware mixer. The sequencer cannot show through or receive pointer events. */
-#mixer-dialog{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#101010!important;overflow:hidden!important;box-shadow:none!important;}
-#mixer-dialog::backdrop{background:#101010!important;}
-#mixer-dialog .mx-shell{position:absolute!important;left:var(--mx-left,0px)!important;top:var(--mx-top,0px)!important;width:var(--mx-width,1600px)!important;height:var(--mx-height,850px)!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:66px minmax(0,1fr) 80px!important;gap:8px;transform:scale(var(--mx-scale,1));transform-origin:top left;overflow:hidden;}
-#mixer-dialog .mx-header{cursor:default!important;touch-action:auto;}
-#mixer-dialog .mx-channel{grid-template-rows:24px 14px 48px 32px 86px minmax(0,1fr) 96px!important;gap:5px;padding:8px;}
-#mixer-dialog .mx-display{font-size:15px;}
-#mixer-dialog .mx-pan{height:86px;}
-#mixer-dialog .mx-pan .mx-knob{--ks:49px;}
-#mixer-dialog .mx-channel.wide .mx-pan>.mx-dial{grid-template-columns:30px 49px;grid-template-rows:49px 20px;}
-#mixer-dialog .mx-channel.wide .mx-mirror{grid-template-rows:49px 20px;}
-#mixer-dialog .mx-channel.single:not(.wide) .mx-shape .mx-knob{--ks:47px;}
-#mixer-dialog .mx-channel.dual .mx-sound{grid-template-rows:minmax(0,1fr) 152px!important;}
-#mixer-dialog .mx-channel.dual .mx-shape .mx-knob{--ks:40px;}
-#mixer-dialog .mx-pedal .mx-knob{--ks:54px;}
-#mixer-dialog .mx-fader input{width:15px;}
-#mixer-dialog .mx-fader input::-webkit-slider-thumb{width:48px;height:60px;}
-#mixer-dialog .mx-channel.dual .mx-fader input::-webkit-slider-thumb{width:42px;height:60px;}
-#mixer-dialog .mx-fader input::-moz-range-thumb{width:48px;height:60px;}
-#mixer-dialog .mx-master{height:80px!important;justify-content:space-between;}
-#mixer-dialog .mx-master .mx-pedal-hint{margin-right:auto;}
+
+/* One chassis, permanent header, mutually exclusive hardware surfaces.
+   The machine itself is scaled by viewport.ts; never scale a view again. */
+.machine .mode-group button[aria-pressed=true]{
+ background:radial-gradient(ellipse at 45% 35%,#ff7965,#e12c23 45%,#89110d)!important;
+ color:#fff3dc;box-shadow:0 0 0 3px #080808,inset 0 1px 2px #ffb49a88,0 0 8px #f9322666!important;
+}
+.machine .hardware-view:is(#mixer-dialog,#song-dialog,#kit-builder){
+ position:absolute!important;inset:var(--hardware-view-inset,166px 44px 36px)!important;width:auto!important;height:auto!important;
+ max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
+ border:0!important;border-radius:9px!important;box-shadow:none!important;
+ background:linear-gradient(145deg,#22211e,#171614)!important;overflow:hidden!important;
+ z-index:1!important;box-sizing:border-box!important;
+}
+.machine .hardware-view:not([open]){display:none!important;}
+.machine #mixer-dialog .mx-header,.machine #song-dialog .se-header,.machine #kit-builder .kb-head{display:none!important;}
+.machine #mixer-dialog .mx-shell,.machine #song-dialog .se-shell,.machine #kit-builder .kb-shell{
+ width:100%!important;height:100%!important;min-width:0!important;transform:none!important;
+ position:relative!important;inset:auto!important;box-sizing:border-box!important;
+ padding:6px!important;overflow:hidden!important;
+}
+.machine #mixer-dialog .mx-shell{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) 70px!important;gap:8px;}
+.machine #mixer-dialog #mixer-channels{grid-column:1;grid-row:1;}
+.machine #mixer-dialog .mx-master{grid-column:1;grid-row:2;height:70px!important;justify-content:space-between;}
+.machine #mixer-dialog .mx-channel{grid-template-rows:20px 12px 44px 28px 72px minmax(0,1fr) 76px!important;gap:5px;padding:7px;}
+.machine #mixer-dialog .mx-pan{height:72px;}
+.machine #mixer-dialog .mx-pan .mx-knob{--ks:40px;}
+.machine #mixer-dialog .mx-channel.single:not(.wide) .mx-shape .mx-knob{--ks:37px;}
+.machine #mixer-dialog .mx-channel.dual .mx-sound{grid-template-rows:minmax(0,1fr) 118px!important;}
+.machine #mixer-dialog .mx-channel.dual .mx-shape .mx-knob{--ks:32px;}
+.machine #mixer-dialog .mx-pedal .mx-knob{--ks:44px;}
+.machine #mixer-dialog .mx-fader input{width:14px;}
+.machine #mixer-dialog .mx-fader input::-webkit-slider-thumb{height:46px;width:40px;}
+.machine #mixer-dialog .mx-channel.dual .mx-fader input::-webkit-slider-thumb{height:46px;width:35px;}
+.machine #song-dialog .se-shell{grid-template-rows:48px 72px minmax(0,1fr) 0px 70px!important;gap:10px;}
+.machine #song-dialog.instrument-mode .se-shell{grid-template-rows:48px 72px minmax(0,1fr) 75px 70px!important;}
+.machine #song-dialog .se-modes{grid-row:1;}
+.machine #song-dialog .se-build{grid-row:2;}
+.machine #song-dialog .se-screen{grid-row:3;}
+.machine #song-dialog .se-instruments{grid-row:4;}
+.machine #song-dialog .se-bottom{grid-row:5;}
+.machine #kit-builder .kb-shell{grid-template-rows:64px minmax(0,1fr) 22px;gap:9px;}
+.machine #kit-builder .kb-kit{padding:8px;gap:9px;}
+.machine #kit-builder .kb-body{grid-template-columns:650px minmax(0,1fr);gap:12px;}
+.machine #kit-builder .kb-left{grid-template-rows:minmax(0,1fr) 100px;}
+.machine #kit-builder #kb-pads section.kb-trigger-pad{padding:8px 12px;}
+.machine #kit-builder #kb-pads section.kb-trigger-pad .kb-pad-strips button{height:27px;min-height:27px;font-size:15px;}
+.machine #kit-builder .kb-choke{padding:8px;gap:5px;}
+.machine #kit-builder #kb-panel{overflow:auto;}
+.machine #kit-builder #kb-panel:has(.kb-list){overflow:hidden;}
+.machine #kit-builder #kb-wave{max-height:160px;object-fit:fill;}
