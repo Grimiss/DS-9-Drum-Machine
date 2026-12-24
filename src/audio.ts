@@ -1,3 +1,5 @@
+import {percussionProfile,percussionDuration} from "./percussion-profiles.ts";
+import {percussionVoice} from "./percussion-voice.ts";
 import { vintageVoice, type VintageModel } from "./vintage-voices.ts";
 import { circuitVoice } from "./circuit-voices.ts";
 import { synthesizeCymbal } from "./cymbal.ts";
@@ -152,6 +154,7 @@ export class Engine {
     if(lane===3)state=2;else if(lane===2)state=1;
     const kit=custom?.kit??this.kit;
     const recipe = kit === "classic" ? undefined : kits[kit];
+    const revised=v.mode==="analog"?percussionProfile(kit,lane,state):undefined;
     const circuit = v.mode === "analog" && (kit === "808" || kit === "909") ? kit : undefined;
     const vintage = v.mode==="analog" && ["cr78","606","kr55","sr88"].includes(kit) ? kit as VintageModel : undefined;
     const c = context,
@@ -170,8 +173,8 @@ export class Engine {
               : [0.4, 0.17, 0.16, 0.3, 0.22, 0.1, 0.13, 0.08, 2.8][i]) *
         (0.3 + v.decay * 2),
       pitch = 2 ** ((v.tune - 0.5) * 2);
-    g.gain.setValueAtTime(Math.max(0.001, v.level * (circuit || vintage ? 0.65 : 0.18)), time);
-    if (v.mode==="sample" || circuit || vintage) { /* voice owns its envelope */ }
+    g.gain.setValueAtTime(Math.max(0.001, v.level * (revised?0.57:circuit || vintage ? 0.65 : 0.18)), time);
+    if (v.mode==="sample" || revised || circuit || vintage) { /* voice owns its envelope */ }
     else if (i === 8 && v.mode === "analog") g.gain.setValueAtTime(0, time + dur);
     else g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
     const gate=c.createGain();g.connect(gate).connect(output);
@@ -182,7 +185,7 @@ export class Engine {
       this.active.add(g);
       setTimeout(
         () => this.active.delete(g),
-        (time - c.currentTime + (v.mode==="sample"?25:circuit ? 13 : dur + 1)) * 1000,
+        (time - c.currentTime + (v.mode==="sample"?25:revised?percussionDuration(revised,v.decay)+1:circuit ? 13 : dur + 1)) * 1000,
       );
     }
     if (v.mode === "sample") {
@@ -205,6 +208,7 @@ export class Engine {
       s.start(time, start, end - start);
       return;
     }
+    if(revised){percussionVoice(c,g,time,v,revised);return;}
     if (i === 8 && !recipe) {
       synthesizeCymbal(c, g, time, dur, v);
       return;

@@ -1,5 +1,6 @@
 import { KitBuilder } from "./kit-builder";
 import { Mixer } from "./mixer";
+import {factoryVoiceName} from "./percussion-profiles.ts";
 import { hardwareViewInset } from "./mixer-layout.ts";
 import { studioSyncState } from "./studio-sync.ts";
 import { SongState, validateSong, defaultSong, meters, barSteps, type Meter } from "./song";
@@ -29,7 +30,7 @@ root.innerHTML = `<div class="machine"><header><div class="ga-logo"><svg viewBox
   .map(([id, k]) => `<option value="${id}">${k.label}</option>`)
   .join(
     "",
-  )}</select></div></header><section class="sequencer"><div class="numbers"><span aria-hidden="true"></span><span>INSTRUMENT</span><div class="lane-parameter-head"><span>LEVEL</span><span>TUNE</span><span>DECAY</span><span>TONE</span></div><span class="sample-column-heading" hidden>SAMPLE</span><div class="step-numbers">${Array.from({ length: 16 }, (_, i) => `<span>${i + 1}</span>`).join("")}</div><span>LEN</span></div><div id="lanes"></div><div class="legend"><b class="key"></b> = OFF <b class="key amber"></b> = SOUND B <b class="key red"></b> = SOUND A <b class="key alt"></b> = ACCENT<span id="track-status" role="status" aria-live="polite">Sound assignments: KIT BUILDER</span></div></section><section class="editor"><div class="voice-heading"><button id="prev">◀︎</button><div class="display" id="voice-name"></div><button id="next">▶︎</button></div><div class="modes"><button id="analog">ANALOG</button><button id="sample">SAMPLE</button><button id="sample-preview">PREVIEW</button><button id="load-sample">LOAD</button></div><div class="hat-controls"><fieldset><legend>HI-HAT MODE</legend><button id="closed">CLOSED</button><button id="open">OPEN</button></fieldset><fieldset><legend>CHOKE</legend><button class="amber" disabled title="Closed hi-hats always choke open hats">OH → CH</button></fieldset></div><fieldset class="sample-edit"><legend>SAMPLE EDIT</legend><canvas id="wave" width="310" height="80"></canvas><button id="trim">TRIM</button><button id="reverse">REV</button><div class="knobs" id="sample-knobs"></div></fieldset><div id="notice" role="status">SELECT A VOICE • CLICK ITS NAME TO AUDITION</div></section><footer><div class="transport"><button id="play" class="green"><svg class="transport-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5 20 12 7 19.5Z"/></svg></button><button id="stop"><svg class="transport-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button><button id="record" title="Arm quantized live pad recording" aria-pressed="false"><svg class="transport-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/></svg></button><button id="pause" aria-label="Pause"><svg class="transport-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx=".7"/><rect x="14" y="4" width="5" height="16" rx=".7"/></svg></button></div><div class="tempo"><label>TEMPO</label><div><button id="slower">◀︎</button><input id="bpm" class="display" type="number" min="30" max="300" value="120.0"><button id="faster">▶︎</button></div></div><div id="tempo-knob"></div><div class="swing"><label>SWING</label><div id="swing-knob"></div></div><div class="pattern"><label>PATTERN</label><div><button id="pattern-prev">◀︎</button><span class="display" id="pattern-name">A</span><button id="pattern-next">▶︎</button></div></div><div id="slots" aria-label="Pattern">${["A", "B", "C", "D"].map((n, i) => `<button data-slot="${i}">${n}</button>`).join("")}</div><button id="length">SET LENGTH</button><div class="link"><span>○ LINK SPS-9000</span><div><button disabled title="Future GMC integration">LAYER</button><button disabled title="Future GMC integration">REPLACE</button></div></div><button id="reset">RESET<br>ALL</button><div class="files"><button id="load">LOAD</button><button id="save">SAVE</button><button id="copy">COPY</button><button id="paste">PASTE</button></div><button id="clear">CLEAR</button></footer><section class="trigger-bank">${names.map((name,i)=>`<div class="pad-unit"><button class="trigger-pad" data-pad="${i}" aria-label="Trigger ${name}"><span class="pad-number">${i+1}</span><span class="pad-name">${["KICK","SNARE","CHH","OHH","CLAP","CLAVES","LOW / HIGH TOM","PERC 1 / PERC 2","CYM 1 / CYM 2"][i]}</span></button></div>`).join("")}</section></div><input id="sample-file" type="file" accept="audio/wav,audio/*" hidden><input id="pattern-file" type="file" accept="application/json" hidden>`;
+  )}</select></div></header><section class="sequencer"><div class="numbers"><span aria-hidden="true"></span><span>INSTRUMENT</span><div class="lane-parameter-head"><span>LEVEL</span><span>TUNE</span><span>DECAY</span><span>TONE</span><span>DRIVE</span><span>PEDAL MIX</span></div><span class="sample-column-heading" hidden>SAMPLE</span><div class="step-numbers">${Array.from({ length: 16 }, (_, i) => `<span>${i + 1}</span>`).join("")}</div><span>LEN</span></div><div id="lanes"></div><div class="legend"><b class="key"></b> = OFF <b class="key amber"></b> = SOUND B <b class="key red"></b> = SOUND A <b class="key alt"></b> = ACCENT<span id="track-status" role="status" aria-live="polite">Sound assignments: KIT BUILDER</span></div></section><section class="editor"><div class="voice-heading"><button id="prev">◀︎</button><div class="display" id="voice-name"></div><button id="next">▶︎</button></div><div class="modes"><button id="analog">ANALOG</button><button id="sample">SAMPLE</button><button id="sample-preview">PREVIEW</button><button id="load-sample">LOAD</button></div><div class="hat-controls"><fieldset><legend>HI-HAT MODE</legend><button id="closed">CLOSED</button><button id="open">OPEN</button></fieldset><fieldset><legend>CHOKE</legend><button class="amber" disabled title="Closed hi-hats always choke open hats">OH → CH</button></fieldset></div><fieldset class="sample-edit"><legend>SAMPLE EDIT</legend><canvas id="wave" width="310" height="80"></canvas><button id="trim">TRIM</button><button id="reverse">REV</button><div class="knobs" id="sample-knobs"></div></fieldset><div id="notice" role="status">SELECT A VOICE • CLICK ITS NAME TO AUDITION</div></section><footer><div class="transport"><button id="play" class="green"><svg class="transport-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5 20 12 7 19.5Z"/></svg></button><button id="stop"><svg class="transport-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button><button id="record" title="Arm quantized live pad recording" aria-pressed="false"><svg class="transport-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/></svg></button><button id="pause" aria-label="Pause"><svg class="transport-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx=".7"/><rect x="14" y="4" width="5" height="16" rx=".7"/></svg></button></div><div class="tempo"><label>TEMPO</label><div><button id="slower">◀︎</button><input id="bpm" class="display" type="number" min="30" max="300" value="120.0"><button id="faster">▶︎</button></div></div><div id="tempo-knob"></div><div class="swing"><label>SWING</label><div id="swing-knob"></div></div><div class="pattern"><label>PATTERN</label><div><button id="pattern-prev">◀︎</button><span class="display" id="pattern-name">A</span><button id="pattern-next">▶︎</button></div></div><div id="slots" aria-label="Pattern">${["A", "B", "C", "D"].map((n, i) => `<button data-slot="${i}">${n}</button>`).join("")}</div><button id="length">SET LENGTH</button><div class="link"><span>○ LINK SPS-9000</span><div><button disabled title="Future GMC integration">LAYER</button><button disabled title="Future GMC integration">REPLACE</button></div></div><button id="reset">RESET<br>ALL</button><div class="files"><button id="load">LOAD</button><button id="save">SAVE</button><button id="copy">COPY</button><button id="paste">PASTE</button></div><button id="clear">CLEAR</button></footer><section class="trigger-bank">${names.map((name,i)=>`<div class="pad-unit"><button class="trigger-pad" data-pad="${i}" aria-label="Trigger ${name}"><span class="pad-number">${i+1}</span><span class="pad-name">${["KICK","SNARE","CHH","OHH","CLAP","CLAVES","LOW / HIGH TOM","PERC 1 / PERC 2","CYM 1 / CYM 2"][i]}</span></button></div>`).join("")}</section></div><input id="sample-file" type="file" accept="audio/wav,audio/*" hidden><input id="pattern-file" type="file" accept="application/json" hidden>`;
 const $ = (id: string) => document.getElementById(id)!;
 const click = (id: string, fn: () => void) =>
   $(id).addEventListener("click", fn);
@@ -210,7 +211,7 @@ const builderButton=document.createElement("button");builderButton.id="kit-build
 lowerStrip.insertBefore(meterLabel,$("reset"));lowerStrip.insertBefore($("length"),$("reset"));
 const builder=document.createElement("dialog");builder.id="kit-builder";builder.innerHTML=`<div class="window-heading"><strong>DSM9 · KIT BUILDER</strong><button id="kit-builder-close">CLOSE</button></div><p>Assign any factory voice or import an audio file for each sound slot. Shift-click a trigger pad to audition B.</p><div id="kit-builder-rows"></div>`;document.body.append(builder);builder.querySelector<HTMLButtonElement>("#kit-builder-close")!.onclick=()=>builder.close();
 const padSampleNames=new Map<string,string>();
-function refreshPadNames(){names.forEach((name,lane)=>{const label=root.querySelector<HTMLElement>(`.trigger-pad[data-pad="${lane}"] .pad-name`);if(!label)return;const full=Array.from({length:slotCount(lane)},(_,j)=>{if(!engine.assigned[lane][j])return "UNASSIGNED";const sound=engine.customSounds[lane][j];return padSampleNames.get(lane+":"+j)??(sound?.sample?"SAMPLE":sound?names[sound.lane]:lane===6?(j?"HIGH TOM":"LOW TOM"):name+(slotCount(lane)>1?" "+(j+1):""));});label.title=full.join(" / ");label.replaceChildren(...full.map(s=>{const el=document.createElement("span");el.textContent=s.slice(0,14);return el;}));});}
+function refreshPadNames(){names.forEach((name,lane)=>{const label=root.querySelector<HTMLElement>(`.trigger-pad[data-pad="${lane}"] .pad-name`);if(!label)return;const full=Array.from({length:slotCount(lane)},(_,j)=>{if(!engine.assigned[lane][j])return "UNASSIGNED";const sound=engine.customSounds[lane][j];return padSampleNames.get(lane+":"+j)??(sound?.sample?"SAMPLE":sound?factoryVoiceName(sound.kit,sound.lane,sound.variant,names[sound.lane]):factoryVoiceName(engine.kit,lane,j+1,name));});label.title=full.join(" / ");label.replaceChildren(...full.map(s=>{const el=document.createElement("span");el.textContent=s.slice(0,14);return el;}));});}
 function abbreviatePadNames(){refreshPadNames();}
 builder.addEventListener("close",()=>{refreshPadNames();root.querySelectorAll<HTMLElement>(".pad-name").forEach(l=>delete l.dataset.fullName);abbreviatePadNames();});
 requestAnimationFrame(abbreviatePadNames);
@@ -335,7 +336,7 @@ attachFillButton($("fill") as HTMLButtonElement, {
 });
 const mixer = new Mixer({
   engine,
-  soundName:(i,j)=>{const s=engine.customSounds[i][j];return s?.sample?(padSampleNames.get(i+":"+j)??"SAMPLE"):s?names[s.lane]+" "+s.kit.toUpperCase():i===6?(j?"HIGH TOM":"LOW TOM"):names[i]+(slotCount(i)===2?" "+(j+1):"");},
+  soundName:(i,j)=>{const s=engine.customSounds[i][j];return s?.sample?(padSampleNames.get(i+":"+j)??"SAMPLE"):s?(padSampleNames.get(i+":"+j)??factoryVoiceName(s.kit,s.lane,s.variant,names[s.lane])):factoryVoiceName(engine.kit,i,j+1,names[i]);},
   names,
   voices,
   muted,
@@ -351,6 +352,7 @@ const mixer = new Mixer({
     render();
   },
   sample: openSample,
+  mixChanged:syncMainMixKnobs,
 });
 const songEditor = new SongEditor({
   song,
@@ -446,6 +448,7 @@ $("kit").addEventListener("change", () => {
       ? "DS-9 ORIGINAL SYNTHESIS"
       : kits[engine.kit].description;
   $("kit").title = $("notice").textContent!;
+  refreshPadNames();
   kitBuilder.refreshFactoryKit();
 });
 function renderPatternGrid() {
@@ -469,6 +472,16 @@ function renderPatternGrid() {
       b.classList.toggle("amber", Number(b.dataset.slot) === slot),
     );
 }
+function mainMixValue(i:number,kind:"drive"|"pedalMix"){
+  return kind==="drive"?engine.soundDrive[i][engine.assigned[i][0]?0:1]:engine.pedalMix[i];
+}
+function syncMainMixKnobs(){
+  root.querySelectorAll<HTMLInputElement>("input[data-main-mix]").forEach(input=>{
+    const value=mainMixValue(Number(input.dataset.laneIndex),input.dataset.mainMix as "drive"|"pedalMix");
+    input.value=String(value);const wrap=input.closest<HTMLElement>(".knob-wrap")!;
+    wrap.style.setProperty("--angle",`${-135+value*270}deg`);wrap.dataset.value=`${Math.round(value*100)}%`;
+  });
+}
 function render() {
   const indicator=document.getElementById("clear-indicator");if(indicator)indicator.textContent=String(selected+1).padStart(2,"0");
   $("lanes").innerHTML = patterns[slot]
@@ -487,15 +500,25 @@ function render() {
     );
   $("lanes").querySelectorAll<HTMLElement>(".lane").forEach((row,i)=>{row.insertBefore(row.querySelector(".lane-actions")!,row.querySelector(".track-knobs"));row.querySelector<HTMLButtonElement>("[data-rnd]")!.onclick=()=>{randomLanes[slot][i]=!randomLanes[slot][i];if(randomLanes[slot][i])randomizeLane(slot,i,Math.min(patterns[slot][i].length,barSteps(song.meter(slot))));renderPatternGrid();};row.querySelector<HTMLButtonElement>("[data-all]")!.onclick=()=>{randomLanes[slot][i]=false;const l=patterns[slot][i];for(let n=0;n<Math.min(l.length,barSteps(song.meter(slot)));n++)l.steps[n]=engine.assigned[i][0]?1:engine.assigned[i][1]?2:0;renderPatternGrid();};row.querySelector<HTMLButtonElement>("[data-clr]")!.onclick=()=>{randomLanes[slot][i]=false;patterns[slot][i].steps.fill(0);renderPatternGrid();};});
   syncMeter();
-  for (let i = 0; i < voices.length; i++)
+  for (let i = 0; i < voices.length; i++){
     for (const key of voiceParams)
       knob(
-        `track-knobs-${i}`,
-        key.toUpperCase(),
-        voices[i][key],
-        (n) => setVoiceValue(i, key, n),
-        { voice: i, key },
-      );
+        `track-knobs-${i}`,key.toUpperCase(),voices[i][key],
+        n=>setVoiceValue(i,key,n),{voice:i,key});
+    for(const kind of ["drive","pedalMix"] as const){
+      const label=kind==="drive"?"DRIVE":"PEDAL MIX";
+      knob(`track-knobs-${i}`,label,mainMixValue(i,kind),n=>{
+        if(kind==="drive"){for(let j=0;j<slotCount(i);j++)engine.setSoundDrive(i,j,n);}
+        else engine.setPedalMix(i,n);
+        mixer.sync();syncMainMixKnobs();
+      });
+      const wrap=$(`track-knobs-${i}`).lastElementChild as HTMLElement,input=wrap.querySelector<HTMLInputElement>("input")!;
+      input.dataset.mainMix=kind;input.dataset.laneIndex=String(i);
+      input.setAttribute("aria-label",names[i]+" "+label);
+      wrap.title=kind==="pedalMix"?"0% dry, 100% pedalboard in Studio; standalone plays dry":"Drive for this lane"+(slotCount(i)>1?"; adjusts both sounds. Edit them separately in Mixer.":"");
+      wrap.ondblclick=()=>{input.value=kind==="drive"?"0":"1";input.dispatchEvent(new Event("input",{bubbles:true}));};
+    }
+  }
   $("sample-dialog-title").textContent =
     `${names[selected]} · SAMPLE LOAD / EDIT`;
   (sampleDialog.querySelector(".hat-controls") as HTMLElement).hidden =

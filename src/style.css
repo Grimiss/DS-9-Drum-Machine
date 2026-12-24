@@ -1432,3 +1432,9 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 .machine footer .tempo #sync-studio{position:absolute;top:51px;left:50%;transform:translateX(-50%);width:82px;height:21px;min-height:0;padding:0 2px;font:700 8px/18px Arial,sans-serif;white-space:nowrap;box-sizing:border-box;}
 .machine footer .tempo #sync-studio[aria-pressed=true]{background:radial-gradient(ellipse at 45% 35%,#ff7965,#e12c23 45%,#89110d)!important;color:#fff3dc;box-shadow:inset 0 1px 2px #ffb49a88,0 2px 3px #000;}
 .machine footer .tempo #sync-studio:disabled:not([aria-pressed=true]){opacity:.55;}
+
+/* Six main-panel tone/mix controls remain aligned with the lane header. */
+.machine .lane,.machine .numbers{grid-template-columns:72px 178px minmax(0,1fr) 132px 318px 56px;}
+.machine .lane-parameter-head,.machine .track-knobs{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;}
+.machine .lane-parameter-head{font-size:12px;white-space:nowrap;align-items:center;}
+.machine .lane-parameter-head span:last-child{white-space:normal;line-height:12px;}
