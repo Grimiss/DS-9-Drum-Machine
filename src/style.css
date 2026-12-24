@@ -1372,3 +1372,25 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 #mixer-dialog .mx-master{display:flex;align-items:center;gap:22px;}
 #mixer-dialog .mx-master .mx-pedal-hint{margin-right:auto;font-size:13px;letter-spacing:.08em;color:#9e8e75;}
 #mixer-dialog .mx-motion select{max-width:118px;}
+
+/* Full-window hardware mixer. The sequencer cannot show through or receive pointer events. */
+#mixer-dialog{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#101010!important;overflow:hidden!important;box-shadow:none!important;}
+#mixer-dialog::backdrop{background:#101010!important;}
+#mixer-dialog .mx-shell{position:absolute!important;left:var(--mx-left,0px)!important;top:var(--mx-top,0px)!important;width:var(--mx-width,1600px)!important;height:var(--mx-height,850px)!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:66px minmax(0,1fr) 80px!important;gap:8px;transform:scale(var(--mx-scale,1));transform-origin:top left;overflow:hidden;}
+#mixer-dialog .mx-header{cursor:default!important;touch-action:auto;}
+#mixer-dialog .mx-channel{grid-template-rows:24px 14px 48px 32px 86px minmax(0,1fr) 96px!important;gap:5px;padding:8px;}
+#mixer-dialog .mx-display{font-size:15px;}
+#mixer-dialog .mx-pan{height:86px;}
+#mixer-dialog .mx-pan .mx-knob{--ks:49px;}
+#mixer-dialog .mx-channel.wide .mx-pan>.mx-dial{grid-template-columns:30px 49px;grid-template-rows:49px 20px;}
+#mixer-dialog .mx-channel.wide .mx-mirror{grid-template-rows:49px 20px;}
+#mixer-dialog .mx-channel.single:not(.wide) .mx-shape .mx-knob{--ks:47px;}
+#mixer-dialog .mx-channel.dual .mx-sound{grid-template-rows:minmax(0,1fr) 152px!important;}
+#mixer-dialog .mx-channel.dual .mx-shape .mx-knob{--ks:40px;}
+#mixer-dialog .mx-pedal .mx-knob{--ks:54px;}
+#mixer-dialog .mx-fader input{width:15px;}
+#mixer-dialog .mx-fader input::-webkit-slider-thumb{width:48px;height:60px;}
+#mixer-dialog .mx-channel.dual .mx-fader input::-webkit-slider-thumb{width:42px;height:60px;}
+#mixer-dialog .mx-fader input::-moz-range-thumb{width:48px;height:60px;}
+#mixer-dialog .mx-master{height:80px!important;justify-content:space-between;}
+#mixer-dialog .mx-master .mx-pedal-hint{margin-right:auto;}
