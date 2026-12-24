@@ -1,6 +1,7 @@
 import { KitBuilder } from "./kit-builder";
 import { Mixer } from "./mixer";
 import { hardwareViewInset } from "./mixer-layout.ts";
+import { studioSyncState } from "./studio-sync.ts";
 import { SongState, validateSong, defaultSong, meters, barSteps, type Meter } from "./song";
 import { SongEditor } from "./song-editor";
 import { attachFillButton } from "./fill";
@@ -388,6 +389,11 @@ for(const [key,panel] of Object.entries(viewPanels)){
 }
 function selectView(view:HardwareView){
   activeView=view;machine.dataset.view=view;
+  // Kit Builder owns kit selection while editing. Internal programmatic changes
+  // still update the shared header, but its duplicate controls cannot be clicked.
+  const kitBank=kitSelect.parentElement!;
+  kitBank.classList.toggle("editing-kit",view==="kit");
+  kitBank.querySelectorAll<HTMLButtonElement|HTMLSelectElement>("button,select").forEach(control=>control.disabled=view==="kit");
   for(const [key,button] of Object.entries(viewButtons)){
     button.classList.toggle("active",key===view);
     button.setAttribute("aria-pressed",String(key===view));
@@ -682,7 +688,7 @@ addEventListener("keydown", (e) => {
   if (e.code !== "Space" || e.repeat || e.altKey || e.ctrlKey || e.metaKey)
     return;
   const target = e.target as HTMLElement;
-  if (target.closest('input,textarea,select,[contenteditable="true"],.mode-group button')) return;
+  if (target.closest('input,textarea,select,[contenteditable="true"],.mode-group button,#sync-studio')) return;
   e.preventDefault();
   $(seq.timer ? "pause" : "play").click();
 });
@@ -824,6 +830,35 @@ const tempo = (delta: number) => {
 click("slower", () => tempo(-1));
 click("faster", () => tempo(1));
 knob("tempo-knob", "Tempo", (seq.bpm-30)/270, n=>{seq.bpm=Math.round(30+n*270);($("bpm") as HTMLInputElement).value=seq.bpm.toFixed(1);});
+const studioSync=document.createElement("button");
+studioSync.id="sync-studio";studioSync.textContent="SYNC TO STUDIO";studioSync.type="button";
+studioSync.setAttribute("aria-pressed","false");
+root.querySelector(".tempo")!.append(studioSync);
+// Studio's existing #dsSync button delegates to the live drum transport,
+// includes MC-01 ownership, and reflects state in aria-pressed. It is
+// same-origin for the real Studio iframe; standalone never pretends to sync.
+let hostClock:HTMLButtonElement|null=null;
+try{if(window.parent!==window&&window.parent.document.querySelector("#dsSync"))hostClock=window.parent.document.querySelector<HTMLButtonElement>("#dsSync");}catch{/* separate browser origin */}
+const bpmInput=$("bpm") as HTMLInputElement;
+const tempoInput=$("tempo-knob").querySelector<HTMLInputElement>("input")!;
+const refreshTempoDisplay=()=>{
+  const value=Math.max(0,Math.min(1,(seq.bpm-30)/270));
+  tempoInput.value=String(value);tempoInput.closest<HTMLElement>(".knob-wrap")?.style.setProperty("--angle",String(-135+value*270)+"deg");
+};
+let studioTimer:number|undefined;
+const refreshStudioSync=()=>{
+  const state=studioSyncState(hostClock);
+  studioSync.disabled=!state.available;
+  studioSync.setAttribute("aria-pressed",String(state.active));
+  studioSync.title=!state.connected?"Available when opened in Sound Factory Studio":!state.available?"Studio clock is controlled by the host or MC-01":state.active?"Return to internal DSM9 clock":"Follow the Studio clock";
+  bpmInput.disabled=state.active;tempoInput.disabled=state.active;
+  if(state.active&&!studioTimer)studioTimer=window.setInterval(refreshTempoDisplay,250);
+  if(!state.active&&studioTimer!==undefined){clearInterval(studioTimer);studioTimer=undefined;}
+  refreshTempoDisplay();
+};
+studioSync.onclick=()=>{if(hostClock&&!hostClock.disabled){hostClock.click();refreshStudioSync();}};
+if(hostClock){const observer=new MutationObserver(refreshStudioSync);observer.observe(hostClock,{attributes:true,attributeFilter:["aria-pressed","disabled"]});window.addEventListener("pagehide",()=>{observer.disconnect();if(studioTimer!==undefined)clearInterval(studioTimer);},{once:true});}
+refreshStudioSync();
 knob("swing-knob", "", 0, (n) => (seq.swing = n * 0.65));
 click("prev", () => select(selected - 1));
 click("next", () => select(selected + 1));

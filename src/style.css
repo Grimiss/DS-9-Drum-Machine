@@ -1424,3 +1424,11 @@ footer{top:606px;height:84px;justify-content:space-between;border:0;padding:0;ga
 .machine #kit-builder #kb-panel{overflow:auto;}
 .machine #kit-builder #kb-panel:has(.kb-list){overflow:hidden;}
 .machine #kit-builder #kb-wave{max-height:160px;object-fit:fill;}
+
+/* The shared kit display is read-only while Kit Builder manages its own memory. */
+.machine .kit-bank.editing-kit{filter:grayscale(1);opacity:.48;}
+.machine .kit-bank.editing-kit button,.machine .kit-bank.editing-kit select{cursor:default;}
+/* Small clock selector just beneath the numeric tempo display. */
+.machine footer .tempo #sync-studio{position:absolute;top:51px;left:50%;transform:translateX(-50%);width:105px;height:21px;min-height:0;padding:0 3px;font:700 9px/18px Arial,sans-serif;white-space:nowrap;box-sizing:border-box;}
+.machine footer .tempo #sync-studio[aria-pressed=true]{background:radial-gradient(ellipse at 45% 35%,#ff7965,#e12c23 45%,#89110d)!important;color:#fff3dc;box-shadow:inset 0 1px 2px #ffb49a88,0 2px 3px #000;}
+.machine footer .tempo #sync-studio:disabled:not([aria-pressed=true]){opacity:.55;}
