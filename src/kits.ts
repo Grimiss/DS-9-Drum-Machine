@@ -84,3 +84,12 @@ export const kits: Record<Exclude<KitId, "classic">, KitRecipe> = {
   "606": {label:"COMPACT 06",description:"606-inspired tight analog percussion",durations:[.31,.17,.13,.25,.19,.055,.14,.05,1.8],openHat:.32,kick:[105,49,.021],snare:[190,340],toms:[145,240],metal:[205,304,369,522,800,1047],hatCutoff:7800,noiseCutoff:2300,clapGap:.01,wood:2200,drive:1.25},
   ambient: {label:"DRIFT",description:"Original extended ambient percussion",durations:[1.2,.65,.7,1.1,.85,.18,.7,.25,4.2],openHat:1.4,kick:[70,36,.12],snare:[112,197],toms:[83,137],metal:[173,251,389,557,809,1217],hatCutoff:3800,noiseCutoff:900,clapGap:.022,wood:970,drive:1},
 };
+
+// Display names are separate from synthesis recipe labels and permanent kit IDs.
+// This keeps saved user kits, sound references and internal voice choices intact.
+export const kitDisplayNames:Record<KitId,string>={
+ classic:"SIGNATURE", "606":"SPARK (606)", "808":"VOLTAGE (808)",
+ "909":"CHROME (909)", sr88:"MEMORY (88)", kr55:"RELAY (55)",
+ cr78:"CLOCKWORK (78)", ambient:"DRIFT",
+};
+export function kitDisplayName(id:KitId){return kitDisplayNames[id]??id.toUpperCase();}
